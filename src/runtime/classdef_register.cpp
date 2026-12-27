@@ -2,7 +2,7 @@
 // classdef AST registration, inheritance merge, unregistration, and
 // derived-class re-registration cascade.
 #include <keel/algo.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/array.h>
 #include <keel/core.h>
 #include <keel/format.h>
@@ -23,7 +23,7 @@
 #include "runtime/mfile_resolver.hpp"
 #include <numkit/engine/spi/session_context.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 namespace {
 
@@ -141,8 +141,8 @@ void ClassSystem::unregisterClassDef(keel::StringRef name)
     }
     // Drop compiled method chunks ("Name>method") so rewritten bodies recompile
     // instead of serving the stale cache.
-    if (mRuntime(eng_).codeReg)
-        mRuntime(eng_).codeReg->eraseForClass(name);
+    if (runtime(eng_).codeReg)
+        runtime(eng_).codeReg->eraseForClass(name);
     eng_.funcs->clearPersistentForFunc(name);
     // Source AST kept for derived-class re-merge — drop it too (the cascade in
     // reregisterDerivedClasses holds its own Arc across this erase).
@@ -186,7 +186,7 @@ void ClassSystem::clearClassDefs()
         names.push_back(k.clone());
     }
     for (const auto &name : names) {
-        mRuntime(eng_).mfiles->dropFileClassCtorExternal(name); // enable file-class reload on next ref
+        runtime(eng_).mfiles->dropFileClassCtorExternal(name); // enable file-class reload on next ref
         unregisterClassDef(name);
     }
     eng_.bumpCallCacheEpoch();
@@ -197,7 +197,7 @@ void ClassSystem::registerClassDef(const ASTNode *cd, keel::StringRef qualifiedN
     // Inline classdef (script statement / eval'd source): the defining file
     // is whatever is executing now. Known-but-empty at the command window.
     UserFunction prov;
-    mRuntime(eng_).captureScriptOrigin(prov);
+    runtime(eng_).captureScriptOrigin(prov);
     registerClassDefImpl(cd, qualifiedName, prov.originKnown,
                          prov.sourceFs, prov.sourceDir, prov.sourceFile);
 }
@@ -324,7 +324,7 @@ void ClassSystem::registerClassDefImpl(const ASTNode *cd, keel::StringRef qualif
     for (const auto &superName : cd->paramNames)
         if (superName != "handle" && !state_.classDefs.contains(superName)
             && !findClass(superName))
-            mRuntime(eng_).mfiles->resolveMFile(superName);
+            runtime(eng_).mfiles->resolveMFile(superName);
 
     // 2. Merge registered superclasses (base members first, derived overrides).
     for (const auto &superName : cd->paramNames) {
@@ -534,4 +534,4 @@ void ClassSystem::reregisterDerivedClasses(keel::StringRef base)
     }
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

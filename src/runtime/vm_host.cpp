@@ -1,6 +1,6 @@
-// src/engine/vm_host.cpp
+// src/runtime/vm_host.cpp
 #include "vm/vm_host.hpp"
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include "common/code_registry.hpp"
 #include <numkit/engine/spi/debug_hook.hpp>
 #include <numkit/engine/spi/environment.hpp>
@@ -12,7 +12,7 @@
 #include "runtime/mfile_resolver.hpp"
 #include <numkit/engine/spi/session_context.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 VmHost::VmHost(Engine &engine, const CodeRegistry &codeReg) noexcept
     : eng_(engine)
@@ -79,33 +79,33 @@ DebugHook *VmHost::debugHook() const noexcept
 
 bool VmHost::hasPendingFinalizers() const noexcept
 {
-    return mRuntime(eng_).classes->hasPendingFinalizers();
+    return runtime(eng_).classes->hasPendingFinalizers();
 }
 
 void VmHost::drainUnreferencedFinalizers()
 {
-    mRuntime(eng_).classes->drainUnreferencedFinalizers();
+    runtime(eng_).classes->drainUnreferencedFinalizers();
 }
 
 bool VmHost::fusionEnabled() const
 {
-    return mRuntime(eng_).fusionEnabled();
+    return runtime(eng_).fusionEnabled();
 }
 
 const keel::Array<FusionRule> &VmHost::fusionRules() const
 {
-    return mRuntime(eng_).fusionRules;
+    return runtime(eng_).fusionRules;
 }
 
 bool VmHost::execTreeFusion(keel::usize planId, const Value *operands, keel::usize nOperands,
                             Value &out, keel::Allocator *mr) const
 {
-    return mRuntime(eng_).execTreeFusion(planId, operands, nOperands, out, mr);
+    return runtime(eng_).execTreeFusion(planId, operands, nOperands, out, mr);
 }
 
 void VmHost::noteFusionHit()
 {
-    mRuntime(eng_).noteFusionHit();
+    runtime(eng_).noteFusionHit();
 }
 
 bool VmHost::hasTieredJitHook() const noexcept
@@ -140,12 +140,12 @@ bool VmHost::invokeTieredJitTransposed(keel::StringRef funcName, keel::StringRef
 
 const BuiltinClass *VmHost::findClass(keel::StringRef name) const
 {
-    return mRuntime(eng_).classes->findClass(name);
+    return runtime(eng_).classes->findClass(name);
 }
 
 const ExternalFunc *VmHost::findExternal(keel::StringRef name, const Environment *env) const
 {
-    return mRuntime(eng_).mfiles->findExternal(name, env);
+    return runtime(eng_).mfiles->findExternal(name, env);
 }
 
 bool VmHost::hasExternalFunction(keel::StringRef name) const
@@ -165,24 +165,24 @@ keel::String VmHost::formatUndefinedFunctionError(keel::StringRef funcName, keel
 
 CallbackBuiltin *VmHost::callbackBuiltin(keel::StringRef name) const
 {
-    return mRuntime(eng_).callbackBuiltin(name);
+    return runtime(eng_).callbackBuiltin(name);
 }
 
 const UserFunction *VmHost::lookupUserFunction(keel::StringRef name, const Environment *env) const
 {
-    return mRuntime(eng_).mfiles->lookupUserFunction(name, env);
+    return runtime(eng_).mfiles->lookupUserFunction(name, env);
 }
 
 const UserFunction *VmHost::lookupUserFunctionLocal(keel::StringRef name) const
 {
-    return mRuntime(eng_).lookupUserFunctionLocal(name);
+    return runtime(eng_).lookupUserFunctionLocal(name);
 }
 
 VmResolvedCallable VmHost::resolveCallable(
     keel::StringRef name, const Environment *env,
     const keel::HashMap<keel::String, keel::String> *fileSubfuncs) const
 {
-    const auto r = mRuntime(eng_).eval->resolveCallable(name, env, fileSubfuncs);
+    const auto r = runtime(eng_).eval->resolveCallable(name, env, fileSubfuncs);
     static_assert(keel::as<keel::u8>(ResolvedCallable::Kind::None) == 0u);
     return {
         static_cast<VmResolvedCallable::Kind>(r.kind),
@@ -197,7 +197,7 @@ VmResolvedHandle VmHost::resolveFuncHandle(
     const keel::HashMap<keel::String, keel::String> *fileSubfuncs,
     bool includeCompiled) const
 {
-    const auto r = mRuntime(eng_).eval->resolveFuncHandle(name, env, fileSubfuncs, includeCompiled);
+    const auto r = runtime(eng_).eval->resolveFuncHandle(name, env, fileSubfuncs, includeCompiled);
     return {
         static_cast<VmResolvedHandle::Kind>(r.kind),
         r.chunk,
@@ -236,52 +236,52 @@ Value VmHost::callMtimesAccumulate(Value &acc, bool isAdd, const Value &a, keel:
 bool VmHost::tryObjectSubsref(Value &self, keel::ArrayRef<Value> args, keel::usize nargout,
                               Value &out, Environment *env) const
 {
-    return mRuntime(eng_).classes->tryObjectSubsref(self, args, nargout, out, env);
+    return runtime(eng_).classes->tryObjectSubsref(self, args, nargout, out, env);
 }
 
 const UserFunction *VmHost::classCtor(keel::StringRef className) const
 {
-    return mRuntime(eng_).classes->classCtor(className);
+    return runtime(eng_).classes->classCtor(className);
 }
 
 const UserFunction *VmHost::classGetter(keel::StringRef className, keel::StringRef prop) const
 {
-    return mRuntime(eng_).classes->classGetter(className, prop);
+    return runtime(eng_).classes->classGetter(className, prop);
 }
 
 const UserFunction *VmHost::classSetter(keel::StringRef className, keel::StringRef prop) const
 {
-    return mRuntime(eng_).classes->classSetter(className, prop);
+    return runtime(eng_).classes->classSetter(className, prop);
 }
 
 void VmHost::enforceCtorAccess(keel::StringRef className) const
 {
-    mRuntime(eng_).classes->enforceCtorAccess(className);
+    runtime(eng_).classes->enforceCtorAccess(className);
 }
 
 void VmHost::enforceMethodAccess(keel::StringRef className, keel::StringRef method) const
 {
-    mRuntime(eng_).classes->enforceMethodAccess(className, method);
+    runtime(eng_).classes->enforceMethodAccess(className, method);
 }
 
 void VmHost::enforcePropGetAccess(keel::StringRef className, keel::StringRef prop) const
 {
-    mRuntime(eng_).classes->enforcePropGetAccess(className, prop);
+    runtime(eng_).classes->enforcePropGetAccess(className, prop);
 }
 
 void VmHost::enforcePropSetAccess(keel::StringRef className, keel::StringRef prop) const
 {
-    mRuntime(eng_).classes->enforcePropSetAccess(className, prop);
+    runtime(eng_).classes->enforcePropSetAccess(className, prop);
 }
 
 const BytecodeChunk *VmHost::ensureClassMethodChunk(const UserFunction &uf) const
 {
-    return mRuntime(eng_).classes->ensureClassMethodChunk(uf);
+    return runtime(eng_).classes->ensureClassMethodChunk(uf);
 }
 
 keel::Arc<BytecodeChunk> VmHost::ensureUnfusedChunkForDebug(const BytecodeChunk &chunk) const
 {
-    return mRuntime(eng_).eval->ensureUnfusedChunkForDebug(chunk);
+    return runtime(eng_).eval->ensureUnfusedChunkForDebug(chunk);
 }
 
 bool VmHost::isScriptMFile(keel::StringRef name, const Environment *env,
@@ -290,7 +290,7 @@ bool VmHost::isScriptMFile(keel::StringRef name, const Environment *env,
     auto &ei = engineImpl(eng_);
     if (env && env->hasAnyActiveImports())
         return false;
-    if (const auto *ce = mRuntime(ei).mfiles->state().mFileCache.get(name); ce && ce->isScript) {
+    if (const auto *ce = runtime(ei).mfiles->state().mFileCache.get(name); ce && ce->isScript) {
         if (outLeafName)
             *outLeafName = ce->scriptLeafName.clone();
         return true;
@@ -305,7 +305,7 @@ keel::Arc<BytecodeChunk> VmHost::compileNestedScriptMFile(
     keel::String &outLeafName,
     bool &outOpenedScriptScope) const
 {
-    return mRuntime(eng_).eval->compileNestedScriptMFile(
+    return runtime(eng_).eval->compileNestedScriptMFile(
         name, callerScope, callerVars, outLeafName, outOpenedScriptScope);
 }
 
@@ -316,134 +316,134 @@ keel::Arc<BytecodeChunk> VmHost::compileRunScriptFile(
     bool &outNotScript,
     bool &outOpenedScriptScope) const
 {
-    return mRuntime(eng_).eval->compileRunScriptFile(
+    return runtime(eng_).eval->compileRunScriptFile(
         userPath, callerScope, callerVars, outNotScript, outOpenedScriptScope);
 }
 
 Value VmHost::constructChecked(const BuiltinClass *cls, keel::ArrayRef<Value> args, CallContext &ctx) const
 {
-    return mRuntime(eng_).classes->constructChecked(cls, args, ctx);
+    return runtime(eng_).classes->constructChecked(cls, args, ctx);
 }
 
 Value VmHost::makeDefaultInstance(keel::StringRef className) const
 {
-    return mRuntime(eng_).classes->makeDefaultInstance(className);
+    return runtime(eng_).classes->makeDefaultInstance(className);
 }
 
 Value VmHost::superConstruct(keel::StringRef base, const Value &seed, keel::ArrayRef<Value> args) const
 {
-    return mRuntime(eng_).classes->superConstruct(base, seed, args);
+    return runtime(eng_).classes->superConstruct(base, seed, args);
 }
 
 keel::Array<Value> VmHost::superMethod(keel::StringRef base, keel::StringRef method,
                                        keel::ArrayRef<Value> args, keel::usize nout) const
 {
-    return mRuntime(eng_).classes->superMethod(base, method, args, nout);
+    return runtime(eng_).classes->superMethod(base, method, args, nout);
 }
 
 bool VmHost::shouldBypassCustomSubs(keel::StringRef className) const
 {
-    return mRuntime(eng_).classes->shouldBypassCustomSubs(className);
+    return runtime(eng_).classes->shouldBypassCustomSubs(className);
 }
 
 bool VmHost::tryObjectSubsasgn(Value &self, keel::ArrayRef<Value> idxAndVal, Environment *env) const
 {
-    return mRuntime(eng_).classes->tryObjectSubsasgn(self, idxAndVal, env);
+    return runtime(eng_).classes->tryObjectSubsasgn(self, idxAndVal, env);
 }
 
 bool VmHost::tryObjectSubscriptAssign(keel::ArrayRef<Value> idxArgs, const Value &rhs,
                                       Environment *env, Value &out) const
 {
-    return mRuntime(eng_).classes->tryObjectSubscriptAssign(idxArgs, rhs, env, out);
+    return runtime(eng_).classes->tryObjectSubscriptAssign(idxArgs, rhs, env, out);
 }
 
 bool VmHost::tryObjectBinaryOp(keel::StringRef op, const Value &lhs, const Value &rhs,
                                Environment *env, Value &out) const
 {
-    return mRuntime(eng_).classes->tryObjectBinaryOp(op, lhs, rhs, env, out);
+    return runtime(eng_).classes->tryObjectBinaryOp(op, lhs, rhs, env, out);
 }
 
 bool VmHost::tryObjectUnaryOp(keel::StringRef op, const Value &operand,
                               Environment *env, Value &out) const
 {
-    return mRuntime(eng_).classes->tryObjectUnaryOp(op, operand, env, out);
+    return runtime(eng_).classes->tryObjectUnaryOp(op, operand, env, out);
 }
 
 const BytecodeChunk *VmHost::resolveBinaryOpChunk(keel::StringRef op, const Value &lhs,
                                                   const Value &rhs, keel::String &ownerClassOut) const
 {
-    return mRuntime(eng_).classes->resolveBinaryOpChunk(op, lhs, rhs, ownerClassOut);
+    return runtime(eng_).classes->resolveBinaryOpChunk(op, lhs, rhs, ownerClassOut);
 }
 
 const BytecodeChunk *VmHost::resolveUnaryOpChunk(keel::StringRef op, const Value &operand,
                                                  keel::String &ownerClassOut) const
 {
-    return mRuntime(eng_).classes->resolveUnaryOpChunk(op, operand, ownerClassOut);
+    return runtime(eng_).classes->resolveUnaryOpChunk(op, operand, ownerClassOut);
 }
 
 const BytecodeChunk *VmHost::resolveSubsrefChunk(const Value &self, keel::ArrayRef<Value> idx,
                                                  keel::String &ownerClassOut,
                                                  keel::Array<Value> &argsOut) const
 {
-    return mRuntime(eng_).classes->resolveSubsrefChunk(self, idx, ownerClassOut, argsOut);
+    return runtime(eng_).classes->resolveSubsrefChunk(self, idx, ownerClassOut, argsOut);
 }
 
 const BytecodeChunk *VmHost::resolveSubsasgnChunk(const Value &self, keel::ArrayRef<Value> idxAndVal,
                                                   keel::String &ownerClassOut,
                                                   keel::Array<Value> &argsOut) const
 {
-    return mRuntime(eng_).classes->resolveSubsasgnChunk(self, idxAndVal, ownerClassOut, argsOut);
+    return runtime(eng_).classes->resolveSubsasgnChunk(self, idxAndVal, ownerClassOut, argsOut);
 }
 
 const BytecodeChunk *VmHost::resolveSubsStructChunk(const Value &self, const Value &S, bool isAssign,
                                                     const Value &rhsVal, keel::String &ownerClassOut,
                                                     keel::Array<Value> &argsOut) const
 {
-    return mRuntime(eng_).classes->resolveSubsStructChunk(self, S, isAssign, rhsVal, ownerClassOut, argsOut);
+    return runtime(eng_).classes->resolveSubsStructChunk(self, S, isAssign, rhsVal, ownerClassOut, argsOut);
 }
 
 keel::Array<Value> VmHost::evalSubsrefChain(const Value &obj, const Value &S, keel::usize nout,
                                             bool bypassCustom, Environment *env) const
 {
-    return mRuntime(eng_).classes->evalSubsrefChain(obj, S, nout, bypassCustom, env);
+    return runtime(eng_).classes->evalSubsrefChain(obj, S, nout, bypassCustom, env);
 }
 
 Value VmHost::evalSubsasgnChain(Value obj, const Value &S, const Value &rhsVal,
                                 bool bypassCustom, Environment *env) const
 {
-    return mRuntime(eng_).classes->evalSubsasgnChain(keel::move(obj), S, rhsVal, bypassCustom, env);
+    return runtime(eng_).classes->evalSubsasgnChain(keel::move(obj), S, rhsVal, bypassCustom, env);
 }
 
 Value VmHost::objectPropGet(const Value &obj, keel::StringRef name, Environment *env) const
 {
-    return mRuntime(eng_).classes->objectPropGet(obj, name, env);
+    return runtime(eng_).classes->objectPropGet(obj, name, env);
 }
 
 void VmHost::objectPropSet(Value &objSlot, keel::StringRef name, const Value &rhs, Environment *env) const
 {
-    mRuntime(eng_).classes->objectPropSet(objSlot, name, rhs, env);
+    runtime(eng_).classes->objectPropSet(objSlot, name, rhs, env);
 }
 
 void VmHost::objectElemPropSet(Value &objSlot, keel::usize linearIdx, keel::StringRef name,
                                const Value &rhs, Environment *env) const
 {
-    mRuntime(eng_).classes->objectElemPropSet(objSlot, linearIdx, name, rhs, env);
+    runtime(eng_).classes->objectElemPropSet(objSlot, linearIdx, name, rhs, env);
 }
 
 bool VmHost::prepareObjectArrayStore(Value &dst, const Value &rhs) const
 {
-    return mRuntime(eng_).classes->prepareObjectArrayStore(dst, rhs);
+    return runtime(eng_).classes->prepareObjectArrayStore(dst, rhs);
 }
 
 void VmHost::objectStoreSlice(Value &dst, keel::ArrayRef<keel::Array<keel::usize>> perDim,
                               const Value &val, Environment *env) const
 {
-    mRuntime(eng_).classes->objectStoreSlice(dst, perDim, val, env);
+    runtime(eng_).classes->objectStoreSlice(dst, perDim, val, env);
 }
 
 void VmHost::displayObject(keel::StringRef name, const Value &obj) const
 {
-    mRuntime(eng_).classes->displayObject(name, obj);
+    runtime(eng_).classes->displayObject(name, obj);
 }
 
 keel::usize VmHost::scriptOriginDepth() const
@@ -478,12 +478,12 @@ void VmHost::truncateScriptOrigins(keel::usize depth)
 
 void VmHost::beginScriptScope() const
 {
-    mRuntime(eng_).eval->beginScript(nullptr, nullptr);
+    runtime(eng_).eval->beginScript(nullptr, nullptr);
 }
 
 void VmHost::endScriptScope() const
 {
-    mRuntime(eng_).eval->endScript();
+    runtime(eng_).eval->endScript();
 }
 
 DisplayFormat VmHost::displayFormat() const noexcept
@@ -535,4 +535,4 @@ Value VmHost::takePendingThrowCause() const
     return out;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

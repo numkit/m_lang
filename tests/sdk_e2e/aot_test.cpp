@@ -1,4 +1,4 @@
-// codegen/tests/aot_test.cpp
+// tests/sdk_e2e/aot_test.cpp
 //
 // Brick 4: the AOT compile harness. When an external compiler is
 // configured (it is on this MSVC build), a self-contained C++ source

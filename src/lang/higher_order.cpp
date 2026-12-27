@@ -4,7 +4,7 @@
 // along with their pausable VM CallbackBuiltin state machines.
 
 #include <keel/arena.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/array.h>
 #include <keel/core.h>
 #include <keel/format.h>
@@ -30,9 +30,9 @@
 #include "lang/handlefn_helpers.hpp"
 #include "lang/lang_internal.hpp"
 
-namespace numkit::lang {
+namespace numkit::m_lang::lang {
 
-namespace hf = ::numkit::lang::detail::handlefn;
+namespace hf = ::numkit::m_lang::lang::detail::handlefn;
 
 namespace detail {
 
@@ -167,7 +167,7 @@ struct CellfunCallbackBuiltin : CallbackBuiltin
     {
         if (args.size() < 2u || nargout > 1u)
             return nullptr;
-        if (!mRuntime(eng).eval->isUserCodeHandle(args[0]))
+        if (!runtime(eng).eval->isUserCodeHandle(args[0]))
             return nullptr;
         if (!args[1].isCell())
             return nullptr;
@@ -342,7 +342,7 @@ struct ArrayfunCallbackBuiltin : CallbackBuiltin
     {
         if (args.size() < 2u || nargout > 1u)
             return nullptr;
-        if (!mRuntime(eng).eval->isUserCodeHandle(args[0]))
+        if (!runtime(eng).eval->isUserCodeHandle(args[0]))
             return nullptr;
         bool uniform = true;
         auto inputs = keel::make_arc<keel::Array<Value>>();
@@ -472,7 +472,7 @@ struct StructfunCallbackBuiltin : CallbackBuiltin
     {
         if (args.size() < 2u || nargout > 1u)
             return nullptr;
-        if (!mRuntime(eng).eval->isUserCodeHandle(args[0]))
+        if (!runtime(eng).eval->isUserCodeHandle(args[0]))
             return nullptr;
         if (!args[1].isStruct() || structs::isArray(args[1]))
             return nullptr;
@@ -568,10 +568,10 @@ void registerHigherOrderBuiltins(Engine &engine)
     engine.registerFunction("arrayfun",  &detail::rt_arrayfun);
     engine.registerFunction("structfun", &detail::rt_structfun);
 
-    auto &mrt = mRuntime(engine);
+    auto &mrt = runtime(engine);
     mrt.registerCallbackBuiltin("cellfun",   keel::make_arc<detail::CellfunCallbackBuiltin>());
     mrt.registerCallbackBuiltin("arrayfun",  keel::make_arc<detail::ArrayfunCallbackBuiltin>());
     mrt.registerCallbackBuiltin("structfun", keel::make_arc<detail::StructfunCallbackBuiltin>());
 }
 
-} // namespace numkit::lang
+} // namespace numkit::m_lang::lang

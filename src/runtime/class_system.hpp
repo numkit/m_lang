@@ -1,4 +1,4 @@
-// src/engine/class_system.hpp
+// src/runtime/class_system.hpp
 //
 // Classdef and legacy @class registry, member access enforcement, OOP dispatch,
 // custom subsref/subsasgn chains, and handle lifecycle / cycle GC.
@@ -18,13 +18,16 @@
 #include <numkit/value/value.hpp>
 
 namespace numkit {
-
 class Environment;
-struct ASTNode;
-struct BytecodeChunk;
 struct EngineImpl;
+} // namespace numkit
+
+namespace numkit::m_lang {
+
 struct UserFunction;
 
+struct ASTNode;
+struct BytecodeChunk;
 enum class Access
 {
     Public,
@@ -318,4 +321,4 @@ inline void enforceAccess(ClassSystem &classes, Access level, keel::StringRef de
     throw numkit::Error(msg.c_str());
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

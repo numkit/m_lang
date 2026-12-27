@@ -1,7 +1,7 @@
 // modules/numkit/src/lang/oop_builtins.cpp
 // Language builtins for subsref, subsasgn, numArgumentsFromSubscript, and builtin().
 #include <keel/array.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/core.h>
 #include <keel/format.h>
 #include <keel/string.h>
@@ -13,15 +13,15 @@
 #include <numkit/engine/spi/session_context.hpp>
 #include "lang/lang_internal.hpp"
 
-namespace numkit::lang {
+namespace numkit::m_lang::lang {
 
 namespace {
 
 struct BuiltinBypassGuard
 {
     Engine &eng;
-    explicit BuiltinBypassGuard(Engine &e) : eng(e) { mRuntime(eng).classes->pushBuiltinBypass(); }
-    ~BuiltinBypassGuard() { mRuntime(eng).classes->popBuiltinBypass(); }
+    explicit BuiltinBypassGuard(Engine &e) : eng(e) { runtime(eng).classes->pushBuiltinBypass(); }
+    ~BuiltinBypassGuard() { runtime(eng).classes->popBuiltinBypass(); }
     BuiltinBypassGuard(const BuiltinBypassGuard &) = delete;
     BuiltinBypassGuard &operator=(const BuiltinBypassGuard &) = delete;
 };
@@ -32,7 +32,7 @@ void builtinSubsref(keel::ArrayRef<Value> args, keel::usize nargout,
     argcheck::checkNargin(args.size(), 2u, 2u, "subsref");
     Engine &eng = coreEngine(ctx);
     const keel::usize nout = keel::min<keel::usize>(keel::max<keel::usize>(nargout, 1u), outs.size());
-    auto res = mRuntime(eng).classes->evalSubsrefChain(args[0], args[1], nout, /*bypassCustom=*/false, ctx.env);
+    auto res = runtime(eng).classes->evalSubsrefChain(args[0], args[1], nout, /*bypassCustom=*/false, ctx.env);
     for (keel::usize i = 0; i < res.size() && i < outs.size(); ++i)
         outs[i] = keel::move(res[i]);
 }
@@ -43,7 +43,7 @@ void builtinSubsasgn(keel::ArrayRef<Value> args, keel::usize,
     argcheck::checkNargin(args.size(), 3u, 3u, "subsasgn");
     Engine &eng = coreEngine(ctx);
     if (!outs.empty())
-        outs[0] = mRuntime(eng).classes->evalSubsasgnChain(args[0], args[1], args[2], /*bypassCustom=*/false, ctx.env);
+        outs[0] = runtime(eng).classes->evalSubsasgnChain(args[0], args[1], args[2], /*bypassCustom=*/false, ctx.env);
 }
 
 void builtinNumArgsFromSubscript(keel::ArrayRef<Value> args, keel::usize,
@@ -51,7 +51,7 @@ void builtinNumArgsFromSubscript(keel::ArrayRef<Value> args, keel::usize,
 {
     argcheck::checkNargin(args.size(), 3u, 3u, "numArgumentsFromSubscript");
     Engine &eng = coreEngine(ctx);
-    const keel::usize cnt = mRuntime(eng).classes->evalNumArgsFromSubscript(
+    const keel::usize cnt = runtime(eng).classes->evalNumArgsFromSubscript(
         args[0], args[1], args[2], /*bypassCustom=*/false, ctx.env);
     if (!outs.empty())
         outs[0] = Value::scalar(keel::as<keel::f64>(cnt), eng.allocator());
@@ -100,4 +100,4 @@ void registerOopBuiltins(Engine &engine)
     registerEventAndLegacyBuiltins(engineImpl(engine));
 }
 
-} // namespace numkit::lang
+} // namespace numkit::m_lang::lang

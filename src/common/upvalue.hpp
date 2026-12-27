@@ -10,8 +10,11 @@
 #include <numkit/value/value.hpp>
 
 namespace numkit {
-
 class Environment;
+} // namespace numkit
+
+namespace numkit::m_lang {
+
 
 // Shared mutable box for nested-function lexical variables (Upvalues).
 // Backed by a handle ObjectState (`isHandle = true`), so copying the Value
@@ -57,4 +60,4 @@ inline UpvaluePayload *asUpvalueBox(const Value &v) noexcept
     return st ? static_cast<UpvaluePayload *>(st->native.get()) : nullptr;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

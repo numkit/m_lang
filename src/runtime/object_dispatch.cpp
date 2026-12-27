@@ -2,7 +2,7 @@
 // Runtime object model dispatch: class registry lookup, display, operator
 // dispatch, method/ctor invocation, super-calls, and method access control.
 #include <keel/algo.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/array.h>
 #include <keel/core.h>
 #include <keel/format.h>
@@ -22,7 +22,7 @@
 #include <numkit/engine/spi/session_context.hpp>
 #include "vm/vm.hpp"
 
-namespace numkit {
+namespace numkit::m_lang {
 
 void ClassSystem::registerClass(BuiltinClass cls)
 {
@@ -209,7 +209,7 @@ const BytecodeChunk *ClassSystem::resolveBinaryOpChunk(keel::StringRef op, const
     // synthetic enum eq/ne live only in `ops` (no UserFunction) -> not found
     // here -> caller's slow path handles them. Same membership as `ops` for
     // genuine overloads.
-    const auto *mfp = cls->methodFns.get(mname);
+    const auto *mfp = findClassMethodFn(*cls, mname);
     if (!mfp)
         return nullptr;
     const BytecodeChunk *cc = ensureClassMethodChunk(**mfp);
@@ -230,7 +230,7 @@ const BytecodeChunk *ClassSystem::resolveUnaryOpChunk(keel::StringRef op, const 
     const keel::StringRef mname = unaryOperatorMethodName(op);
     if (!cls || mname.empty())
         return nullptr;
-    const auto *mfp = cls->methodFns.get(mname);
+    const auto *mfp = findClassMethodFn(*cls, mname);
     if (!mfp)
         return nullptr; // no override -> slow path (transpose->builtin, else throw)
     const BytecodeChunk *cc = ensureClassMethodChunk(**mfp);
@@ -248,14 +248,14 @@ keel::Array<Value> ClassSystem::invokeUserFunction(const UserFunction &uf,
                                                     const Value *ctorSeed)
 {
     const keel::usize effNout = keel::max<keel::usize>(nout, 1);
-    if (!mRuntime(eng_).vm)
+    if (!runtime(eng_).vm)
         throw numkit::Error("VM backend is unavailable");
     const BytecodeChunk *cc = ensureClassMethodChunk(uf);
     if (!cc) {
         auto msg = keel::format("Failed to compile function '{}'", uf.name);
         throw numkit::Error(msg.c_str());
     }
-    return mRuntime(eng_).vm->callReentrant(*cc, args, effNout, uf.ownerClass, isCtor, ctorSeed);
+    return runtime(eng_).vm->callReentrant(*cc, args, effNout, uf.ownerClass, isCtor, ctorSeed);
 }
 
 keel::Array<Value> ClassSystem::invokeClassMethod(const UserFunction &uf, keel::ArrayRef<Value> args,
@@ -275,7 +275,7 @@ Value ClassSystem::evalConstExpr(const ASTNode *expr)
 {
     if (!expr)
         return Value::Empty;
-    if (!mRuntime(eng_).compiler || !mRuntime(eng_).vm)
+    if (!runtime(eng_).compiler || !runtime(eng_).vm)
         throw numkit::Error("evalConstExpr: VM backend is unavailable");
     ASTNode fn(NodeType::FUNCTION_DEF);
     fn.strValue.assign("__const_expr__");
@@ -289,17 +289,17 @@ Value ClassSystem::evalConstExpr(const ASTNode *expr)
     assignNode->children.push_back(cloneNode(expr));
     bodyBlock->children.push_back(keel::move(assignNode));
     fn.children.push_back(keel::move(bodyBlock));
-    BytecodeChunk chunk = mRuntime(eng_).compiler->compileFunction(&fn);
-    auto r = mRuntime(eng_).vm->callReentrant(chunk, keel::ArrayRef<Value>{}, 1);
+    BytecodeChunk chunk = runtime(eng_).compiler->compileFunction(&fn);
+    auto r = runtime(eng_).vm->callReentrant(chunk, keel::ArrayRef<Value>{}, 1);
     return r.empty() ? Value::Empty : keel::move(r[0]);
 }
 
 const BytecodeChunk *ClassSystem::ensureClassMethodChunk(const UserFunction &uf)
 {
-    if (!mRuntime(eng_).compiler)
+    if (!runtime(eng_).compiler)
         return nullptr;
-    const BytecodeChunk *prev = mRuntime(eng_).codeReg ? mRuntime(eng_).codeReg->find(uf.name) : nullptr;
-    const BytecodeChunk *cur = mRuntime(eng_).compiler->ensureClassMethodCompiled(uf);
+    const BytecodeChunk *prev = runtime(eng_).codeReg ? runtime(eng_).codeReg->find(uf.name) : nullptr;
+    const BytecodeChunk *cur = runtime(eng_).compiler->ensureClassMethodCompiled(uf);
     if (cur && cur != prev)
         eng_.bumpCallCacheEpoch();
     return cur;
@@ -356,7 +356,7 @@ keel::Array<Value> ClassSystem::superMethod(keel::StringRef base, keel::StringRe
 // method frame (empty == script scope).
 keel::StringRef ClassSystem::currentClassCtx() const
 {
-    return mRuntime(eng_).vm ? mRuntime(eng_).vm->currentMethodClass() : keel::StringRef{};
+    return runtime(eng_).vm ? runtime(eng_).vm->currentMethodClass() : keel::StringRef{};
 }
 
 bool ClassSystem::classCtxAllows(keel::StringRef declClass, bool privateOnly) const
@@ -378,7 +378,7 @@ bool ClassSystem::classCtxAllows(keel::StringRef declClass, bool privateOnly) co
 
 bool ClassSystem::classCtxInCtorOf(keel::StringRef declClass) const
 {
-    return mRuntime(eng_).vm && mRuntime(eng_).vm->currentMethodIsCtor() && mRuntime(eng_).vm->currentMethodClass() == declClass;
+    return runtime(eng_).vm && runtime(eng_).vm->currentMethodIsCtor() && runtime(eng_).vm->currentMethodClass() == declClass;
 }
 
 void ClassSystem::enforceCtorAccess(keel::StringRef className)
@@ -437,4 +437,4 @@ const UserFunction *ClassSystem::classCtor(keel::StringRef className) const
     return (*dp)->ctor.get();
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

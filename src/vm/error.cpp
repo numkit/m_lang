@@ -11,12 +11,12 @@
 #include <keel/string.h>
 #include "common/bytecode.hpp"
 #include <numkit/engine/spi/debug_hook.hpp>
-#include <numkit/m_lang/m_lang.hpp>
+#include <numkit/m_lang/lang.hpp>
 #include <numkit/value/error.hpp>
 #include <numkit/value/object.hpp>
 #include <numkit/value/struct_ops.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 keel::Array<CallStackFrame> VmImpl::captureCallStack() const
 {
@@ -310,4 +310,4 @@ Error buildEnrichedError(VmImpl &vm, const keel::Exception &ex,
 
 } // namespace vm_exec
 
-} // namespace numkit
+} // namespace numkit::m_lang

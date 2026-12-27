@@ -1,4 +1,4 @@
-// codegen/tests/wave_c4_differential_e2e_test.cpp
+// tests/sdk_e2e/wave_c4_differential_e2e_test.cpp
 //
 // Wave C4 differential end-to-end tests comparing compiled pure-keel / hybrid
 // executables and plugins against StandardEngine.
@@ -17,7 +17,7 @@
 
 namespace {
 
-using namespace numkit::codegen;
+using namespace numkit::m_lang::codegen;
 
 keel::StringRef sharedLibExt() noexcept
 {
@@ -32,7 +32,7 @@ keel::StringRef sharedLibExt() noexcept
 
 TEST(WaveC4, ChainedDynamicLvaluesAndAnonClosureMatchEngine)
 {
-    if (!aot::available()) GTEST_SKIP() << "no external C++ compiler configured";
+    if (!numkit::codegen::aot::available()) GTEST_SKIP() << "no external C++ compiler configured";
     numkit::m_lang::codegen::registerAotBackend();
 
     const auto tmp = keel::fs_temp_dir();
@@ -71,11 +71,11 @@ TEST(WaveC4, ChainedDynamicLvaluesAndAnonClosureMatchEngine)
     const keel::String exePath = keel::path_join(
         root, keel::format("case_dyn{}", keel::process_exe_extension()));
     driver::BuildOptions opts;
-    opts.mode = LowerMode::SdkExecutable;
-    const aot::CompileResult cr = driver::compileFileToExecutable(scriptPath, exePath, opts);
+    opts.mode = numkit::codegen::LowerMode::SdkExecutable;
+    const numkit::codegen::aot::CompileResult cr = driver::compileFileToExecutable(scriptPath, exePath, opts);
     ASSERT_TRUE(cr.ok()) << cr.log.c_str();
 
-    const aot::RunResult rr = aot::runExecutable(exePath);
+    const numkit::codegen::aot::RunResult rr = numkit::codegen::aot::runExecutable(exePath);
     EXPECT_EQ(rr.exitCode, 0) << rr.log.c_str();
     const keel::String expectedLine = keel::format("OUT={:.2f},{:.2f},{:.2f}", refA, refB, refC);
     EXPECT_NE(rr.log.find(expectedLine), keel::kInvalidIndex)
@@ -86,7 +86,7 @@ TEST(WaveC4, ChainedDynamicLvaluesAndAnonClosureMatchEngine)
 
 TEST(WaveC4, MultiOutputRecursionClassesAndScriptOrigin)
 {
-    if (!aot::available()) GTEST_SKIP() << "no external C++ compiler configured";
+    if (!numkit::codegen::aot::available()) GTEST_SKIP() << "no external C++ compiler configured";
     numkit::m_lang::codegen::registerAotBackend();
 
     const auto tmp = keel::fs_temp_dir();
@@ -156,11 +156,11 @@ TEST(WaveC4, MultiOutputRecursionClassesAndScriptOrigin)
     const keel::String exePath = keel::path_join(
         root, keel::format("run_all{}", keel::process_exe_extension()));
     driver::BuildOptions opts;
-    opts.mode = LowerMode::SdkExecutable;
-    const aot::CompileResult cr = driver::compileFileToExecutable(script, exePath, opts);
+    opts.mode = numkit::codegen::LowerMode::SdkExecutable;
+    const numkit::codegen::aot::CompileResult cr = driver::compileFileToExecutable(script, exePath, opts);
     ASSERT_TRUE(cr.ok()) << cr.log.c_str();
 
-    const aot::RunResult rr = aot::runExecutable(exePath);
+    const numkit::codegen::aot::RunResult rr = numkit::codegen::aot::runExecutable(exePath);
     EXPECT_EQ(rr.exitCode, 0) << rr.log.c_str();
     EXPECT_NE(rr.log.find("VOID=130"), keel::kInvalidIndex) << rr.log.c_str();
     EXPECT_NE(rr.log.find("RES=14,8,120,10,1,run_all"), keel::kInvalidIndex) << rr.log.c_str();
@@ -170,7 +170,7 @@ TEST(WaveC4, MultiOutputRecursionClassesAndScriptOrigin)
 
 TEST(WaveC4, CliPureKeelAndPluginBuildE2E)
 {
-    if (!aot::available()) GTEST_SKIP() << "no external C++ compiler configured";
+    if (!numkit::codegen::aot::available()) GTEST_SKIP() << "no external C++ compiler configured";
     numkit::m_lang::codegen::registerAotBackend();
 
     const auto tmp = keel::fs_temp_dir();
@@ -192,8 +192,8 @@ TEST(WaveC4, CliPureKeelAndPluginBuildE2E)
     const keel::StringRef pureArgs[5] = {
         pureScript.as_ref(), "--pure-keel", "--build", "-o", pureExe.as_ref()
     };
-    ASSERT_EQ(driver::runCodegenCli("numkit", pureArgs, true), 0);
-    const aot::RunResult rr = aot::runExecutable(pureExe);
+    ASSERT_EQ(numkit::codegen::driver::runCodegenCli("numkit", pureArgs, true), 0);
+    const numkit::codegen::aot::RunResult rr = numkit::codegen::aot::runExecutable(pureExe);
     EXPECT_EQ(rr.exitCode, 0) << rr.log.c_str();
     EXPECT_NE(rr.log.find("55"), keel::kInvalidIndex) << rr.log.c_str();
 
@@ -211,7 +211,7 @@ TEST(WaveC4, CliPureKeelAndPluginBuildE2E)
         plugSrc.as_ref(), "--plugin", "dot_gain", "--namespace", "c4cli",
         "--args", "double[], double[], double", "-o", plugLib.as_ref()
     };
-    ASSERT_EQ(driver::runCodegenCli("numkit", plugArgs, true), 0);
+    ASSERT_EQ(numkit::codegen::driver::runCodegenCli("numkit", plugArgs, true), 0);
 
     auto eng = numkit::makeStandardEngine();
     ASSERT_TRUE(eng->pluginLoader().loadModule(plugLib, "c4cli"));

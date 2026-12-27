@@ -1,4 +1,4 @@
-// codegen/src/transfer/registry.cpp
+// src/codegen/transfer/registry.cpp
 //
 // The TransferRegistry and the top-level registerStandardTransfers()
 // aggregator (calls each per-family registrar).
@@ -6,7 +6,7 @@
 #include <numkit/m_lang/codegen/transfer.hpp>
 #include <keel/array.h>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 void TransferRegistry::add(keel::StringRef name, TransferFn fn)
 {
@@ -69,4 +69,4 @@ void registerStandardTransfers(TransferRegistry &reg)
     registerReductionTransfers(reg);
 }
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

@@ -7,11 +7,12 @@
 // owning translation unit / layer differs. registerEvalFamily is composed by
 // installRuntimeLibrary (runtime.cpp), which bundle/installStandardLibrary calls.
 #include <keel/core.h>
-#include "runtime/m_runtime.hpp"
+#include "common/user_function.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/format.h>
 #include <keel/ref.h>
 #include <keel/string.h>
-#include <numkit/m_lang/m_parser.hpp>
+#include <numkit/m_lang/parser.hpp>
 #include <numkit/value/argcheck.hpp>
 #include <numkit/value/error.hpp>
 #include "lang/lang_internal.hpp"
@@ -31,7 +32,7 @@
 #include <keel/io.h>
 #include <keel/array.h>
 
-namespace numkit::lang {
+namespace numkit::m_lang::lang {
 
 namespace {
 
@@ -42,7 +43,7 @@ struct FevalCallbackBuiltin : CallbackBuiltin
     {
         if (args.empty() || nargout > 1)
             return nullptr;
-        if (!mRuntime(eng).eval->isUserCodeHandle(args[0]))
+        if (!runtime(eng).eval->isUserCodeHandle(args[0]))
             return nullptr;
         keel::Array<Value> callArgs;
         callArgs.reserve(args.size() - 1);
@@ -101,7 +102,7 @@ void builtin_fwdCall(keel::ArrayRef<Value> args, keel::usize,
         bool clsHasMethodFn = false;
         if (!callArgs.empty() && callArgs[0].isObject()) {
             if (const BuiltinClass *cls = ctx.engine->findClass(objects::classNameRef(callArgs[0]))) {
-                if (cls->methodFns.get(fname)) {
+                if (findClassMethodFn(*cls, fname)) {
                     clsHasMethodFn = true;
                 } else if (const auto *mfn = cls->methods.get(fname)) {
                     Value self = callArgs[0];
@@ -117,7 +118,7 @@ void builtin_fwdCall(keel::ArrayRef<Value> args, keel::usize,
         const BuiltinClass *ctorCls = ctx.engine->findClass(fname);
         const bool clsHasCtor = (ctorCls && ctorCls->construct);
         auto *eng = static_cast<Engine *>(ctx.engine);
-        if (!done && !clsHasMethodFn && !clsHasCtor && !(eng && mRuntime(*eng).hasUserFunction(fname))) {
+        if (!done && !clsHasMethodFn && !clsHasCtor && !(eng && runtime(*eng).hasUserFunction(fname))) {
             if (const ExternalFunc *ef = ctx.engine->findExternal(fname, ctx.env)) {
                 rs.resize(bufN);
                 (*ef)(callArgs, n, keel::MutArrayRef<Value>(rs.data(), bufN), ctx);
@@ -252,7 +253,7 @@ void rt_run(keel::ArrayRef<Value> args, keel::usize,
     coreEngine(ctx).pushScriptOrigin(rp.fs->name().as_ref(), scriptDir.as_ref(), canonPath.as_ref());
     Environment *scope = resolveEvalScope(ctx);
     try {
-        mRuntime(coreEngine(ctx)).eval->evalFileSource(content.as_ref(), scope, /*suppressEntryDisplay=*/true);
+        runtime(coreEngine(ctx)).eval->evalFileSource(content.as_ref(), scope, /*suppressEntryDisplay=*/true);
     } catch (...) {
         coreEngine(ctx).popScriptOrigin();
         throw;
@@ -347,15 +348,15 @@ void rt_eval(keel::ArrayRef<Value> args, keel::usize nargout,
     const bool isInlineCallerScope = (scope == ctx.env);
     auto runCode = [&](keel::StringRef code) {
         if (nargout >= 2u) {
-            mRuntime(coreEngine(ctx)).eval->evalMulti(code, scope, nargout, outs, suppress);
+            runtime(coreEngine(ctx)).eval->evalMulti(code, scope, nargout, outs, suppress);
         } else {
             bool returnedEarly = false;
-            Value res = mRuntime(coreEngine(ctx)).eval->evalInline(code, scope, suppress, returnedEarly);
+            Value res = runtime(coreEngine(ctx)).eval->evalInline(code, scope, suppress, returnedEarly);
             if (returnedEarly) {
                 if (nargout >= 1u)
                     throw numkit::Error("Too many output arguments.");
                 if (isInlineCallerScope)
-                    mRuntime(coreEngine(ctx)).eval->requestCallerReturnFromEval();
+                    runtime(coreEngine(ctx)).eval->requestCallerReturnFromEval();
             }
             if (nargout >= 1u && !outs.empty())
                 outs[0] = keel::move(res);
@@ -407,17 +408,17 @@ void rt_evalc(keel::ArrayRef<Value> args, keel::usize nargout,
     auto runExpr = [&](keel::StringRef code) {
         if (nargout <= 2u) {
             bool returnedEarly = false;
-            Value res = mRuntime(coreEngine(ctx)).eval->evalInline(code, scope, suppress, returnedEarly);
+            Value res = runtime(coreEngine(ctx)).eval->evalInline(code, scope, suppress, returnedEarly);
             if (returnedEarly) {
                 if (nargout >= 2u)
                     throw numkit::Error("Too many output arguments.");
                 if (isInlineCallerScope)
-                    mRuntime(coreEngine(ctx)).eval->requestCallerReturnFromEval();
+                    runtime(coreEngine(ctx)).eval->requestCallerReturnFromEval();
             }
             if (nargout == 2u && outs.size() >= 2u)
                 outs[1] = keel::move(res);
         } else {
-            mRuntime(coreEngine(ctx)).eval->evalMulti(code, scope, nargout - 1u,
+            runtime(coreEngine(ctx)).eval->evalMulti(code, scope, nargout - 1u,
                                                         keel::MutArrayRef<Value>(outs.data() + 1u, outs.size() - 1u),
                                                         suppress);
         }
@@ -507,7 +508,7 @@ void rt_evalin(keel::ArrayRef<Value> args, keel::usize nargout,
     }
     const bool suppress = (nargout >= 1);
     if (nargout >= 2u) {
-        mRuntime(coreEngine(ctx)).eval->evalMulti(code.as_ref(), target, nargout, outs, suppress);
+        runtime(coreEngine(ctx)).eval->evalMulti(code.as_ref(), target, nargout, outs, suppress);
     } else {
         Value res = coreEngine(ctx).eval(code.as_ref(), target, suppress);
         if (nargout >= 1u && !outs.empty())
@@ -526,9 +527,9 @@ void registerEvalFamily(Engine &engine)
     engine.registerFunction("input",               &rt_input);
     engine.registerFunction("evalin",              &rt_evalin);
     engine.registerFunction("feval",               &builtin_feval);
-    mRuntime(engine).registerCallbackBuiltin("feval", keel::make_arc<FevalCallbackBuiltin>());
+    runtime(engine).registerCallbackBuiltin("feval", keel::make_arc<FevalCallbackBuiltin>());
     engine.registerFunction("__numkit_fwd_call__", &builtin_fwdCall);
     engine.registerFunction("str2num",             &builtin_str2num);
 }
 
-} // namespace numkit::lang
+} // namespace numkit::m_lang::lang

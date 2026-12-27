@@ -1,4 +1,4 @@
-// codegen/src/transfer/elementwise.cpp
+// src/codegen/transfer/elementwise.cpp
 //
 // Transfer functions for the elementwise family: arithmetic and
 // comparison/logical binary operators, sign-preserving unary operators,
@@ -25,7 +25,7 @@
 #include <numkit/m_lang/codegen/transfer.hpp>
 
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 namespace {
 
@@ -642,4 +642,4 @@ void registerElementwiseTransfers(TransferRegistry &reg)
     reg.add("uint64",  realCastTransfer<ValueType::UINT64>);
 }
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

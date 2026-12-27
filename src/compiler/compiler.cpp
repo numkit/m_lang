@@ -13,7 +13,7 @@
 #include "common/user_function.hpp"
 #include <numkit/value/error.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 BytecodeChunk Compiler::compile(const ASTNode *ast,
                                 keel::Arc<const keel::String> sourceCode,
@@ -302,4 +302,4 @@ void ChunkCompiler::collectAllIdentifiers(const ASTNode *node, keel::HashSet<kee
         insertIdent(node->strValue);
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

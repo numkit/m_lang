@@ -4,13 +4,17 @@
 #include <keel/array.h>
 #include <keel/core.h>
 #include <keel/hash_map.h>
+#include <keel/ref.h>
 #include <keel/smart_ptr.h>
 #include <keel/string.h>
-#include <numkit/m_lang/m_ast.hpp>
+#include <numkit/m_lang/ast.hpp>
+#include <numkit/value/object.hpp>
 
 namespace numkit {
-
 class Environment;
+} // namespace numkit
+
+namespace numkit::m_lang {
 
 // Internal user-defined / M-file / classdef function descriptor.
 struct UserFunction
@@ -64,4 +68,23 @@ struct UserFunction
     }
 };
 
-} // namespace numkit
+struct ClassMethodTable final : BuiltinClassLangData
+{
+    keel::HashMap<keel::String, keel::Arc<const UserFunction>> fns;
+};
+
+[[nodiscard]] inline const keel::Arc<const UserFunction> *
+findClassMethodFn(const BuiltinClass &cls, keel::StringRef name) noexcept
+{
+    const auto *tbl = static_cast<const ClassMethodTable *>(cls.langData.get());
+    return tbl ? tbl->fns.get(name) : nullptr;
+}
+
+inline void putClassMethodFn(BuiltinClass &cls, keel::String name, keel::Arc<const UserFunction> uf)
+{
+    if (!cls.langData)
+        cls.langData = keel::make_arc<ClassMethodTable>();
+    static_cast<ClassMethodTable *>(cls.langData.get())->fns.put(keel::move(name), keel::move(uf));
+}
+
+} // namespace numkit::m_lang

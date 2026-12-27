@@ -1,4 +1,4 @@
-// codegen/tests/type_lattice_test.cpp
+// tests/codegen/type_lattice_test.cpp
 //
 // Unit tests for the codegen type lattice (the inference pass'
 // foundation). These pin the lattice algebra — join identities, the
@@ -10,7 +10,7 @@
 #include <gtest/gtest.h>
 
 using numkit::ValueType;
-using namespace numkit::codegen;
+using namespace numkit::m_lang::codegen;
 
 // A concrete scalar of a primitive numeric type is unboxable; aggregates,
 // non-scalars, and Dynamic are not.

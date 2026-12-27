@@ -1,8 +1,8 @@
-// src/engine/engine_call.cpp
+// src/runtime/call_dispatch.cpp
 // Script parsing, function handle dispatch, frame/scope sync, and script-scope nesting.
 
 #include <keel/core.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/exception.h>
 #include <keel/format.h>
 #include <keel/hash_map.h>
@@ -24,12 +24,12 @@
 #include <numkit/engine/spi/session_context.hpp>
 #include "vm/vm.hpp"
 #include <numkit/engine/engine.hpp>
-#include <numkit/m_lang/m_lexer.hpp>
-#include <numkit/m_lang/m_parser.hpp>
+#include <numkit/m_lang/lexer.hpp>
+#include <numkit/m_lang/parser.hpp>
 #include <numkit/value/error.hpp>
 #include <numkit/value/fn_handle.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 keel::UniquePtr<ASTNode> EvalDriver::parseCode(keel::StringRef code, keel::i32 initialLine)
 {
@@ -55,14 +55,14 @@ bool EvalDriver::isUserCodeHandle(const Value &handle) const
     if (!handle.isFuncHandle())
         return false;
     keel::StringRef fn = fn_handle::nameRef(handle);
-    if (mRuntime(eng_).lookupUserFunctionLocal(fn) != nullptr
-        || (mRuntime(eng_).codeReg && mRuntime(eng_).codeReg->find(fn) != nullptr))
+    if (runtime(eng_).lookupUserFunctionLocal(fn) != nullptr
+        || (runtime(eng_).codeReg && runtime(eng_).codeReg->find(fn) != nullptr))
         return true;
-    const BytecodeChunk *curChunk = mRuntime(eng_).vm ? mRuntime(eng_).vm->currentFrameView().chunk : nullptr;
+    const BytecodeChunk *curChunk = runtime(eng_).vm ? runtime(eng_).vm->currentFrameView().chunk : nullptr;
     if (curChunk && curChunk->fileSubfuncs) {
         if (const keel::String *q = curChunk->fileSubfuncs->get(fn)) {
-            return mRuntime(eng_).lookupUserFunctionLocal(*q) != nullptr
-                   || (mRuntime(eng_).codeReg && mRuntime(eng_).codeReg->find(*q) != nullptr);
+            return runtime(eng_).lookupUserFunctionLocal(*q) != nullptr
+                   || (runtime(eng_).codeReg && runtime(eng_).codeReg->find(*q) != nullptr);
         }
     }
     return false;
@@ -86,7 +86,7 @@ keel::Array<Value> EvalDriver::callFunctionHandleMulti(const Value &handle,
         throw numkit::Error("callFunctionHandleMulti: argument is not a function handle");
     Environment *e = env ? env : &eng_.session->workspaceEnv();
 
-    if (!mRuntime(eng_).vm)
+    if (!runtime(eng_).vm)
         throw numkit::Error("callFunctionHandleMulti: VM backend is unavailable");
 
     keel::Array<Value> withCaptures;
@@ -100,17 +100,17 @@ keel::Array<Value> EvalDriver::callFunctionHandleMulti(const Value &handle,
         args = keel::ArrayRef<Value>(withCaptures.data(), withCaptures.size());
     }
     const keel::StringRef name = fn_handle::nameRef(handle);
-    const BytecodeChunk *curChunk = mRuntime(eng_).vm ? mRuntime(eng_).vm->currentFrameView().chunk : nullptr;
+    const BytecodeChunk *curChunk = runtime(eng_).vm ? runtime(eng_).vm->currentFrameView().chunk : nullptr;
     const auto res = resolveFuncHandle(
         name, e,
         (curChunk && curChunk->fileSubfuncs) ? curChunk->fileSubfuncs.get() : nullptr,
-        /*includeCompiled=*/mRuntime(eng_).compiler != nullptr);
+        /*includeCompiled=*/runtime(eng_).compiler != nullptr);
 
     switch (res.kind) {
     case ResolvedHandle::Kind::CompiledChunk:
-        return mRuntime(eng_).vm->callReentrant(*res.chunk, args, nout);
+        return runtime(eng_).vm->callReentrant(*res.chunk, args, nout);
     case ResolvedHandle::Kind::UserFunc:
-        return mRuntime(eng_).classes->invokeUserFunction(*res.userFunc, args, nout);
+        return runtime(eng_).classes->invokeUserFunction(*res.userFunc, args, nout);
     case ResolvedHandle::Kind::External: {
         keel::Array<Value> out(nout);
         CallContext ctx{&eng_.facade, e};
@@ -135,37 +135,37 @@ keel::Array<Value> EvalDriver::callFunctionHandleMulti(const Value &handle,
 
 void EvalDriver::writeThroughScopeVar(Environment *env, keel::StringRef name, const Value &val)
 {
-    if (mRuntime(eng_).vm)
-        mRuntime(eng_).vm->writeToFrameMatchingEnv(env, name, val);
+    if (runtime(eng_).vm)
+        runtime(eng_).vm->writeToFrameMatchingEnv(env, name, val);
 }
 
 void EvalDriver::syncScopeClearAll(Environment *env)
 {
-    if (mRuntime(eng_).vm)
-        mRuntime(eng_).vm->syncEnvRemovalsToFrame(env);
+    if (runtime(eng_).vm)
+        runtime(eng_).vm->syncEnvRemovalsToFrame(env);
 }
 
 bool EvalDriver::isInsideFunctionCall() const
 {
-    return mRuntime(eng_).vm && mRuntime(eng_).vm->callDepth() > 0;
+    return runtime(eng_).vm && runtime(eng_).vm->callDepth() > 0;
 }
 
 keel::i32 EvalDriver::callerDepth() const
 {
-    return mRuntime(eng_).vm ? mRuntime(eng_).vm->callDepth() : 0;
+    return runtime(eng_).vm ? runtime(eng_).vm->callDepth() : 0;
 }
 
 Environment *EvalDriver::callerEnv(keel::usize depth) const noexcept
 {
-    return mRuntime(eng_).vm ? mRuntime(eng_).vm->callerEnvAtDepth(keel::as<keel::i32>(depth)) : &eng_.session->workspaceEnv();
+    return runtime(eng_).vm ? runtime(eng_).vm->callerEnvAtDepth(keel::as<keel::i32>(depth)) : &eng_.session->workspaceEnv();
 }
 
 void EvalDriver::assignToCaller(keel::i32 n, keel::StringRef name, Value val)
 {
     Environment *env = callerEnv(n > 0 ? keel::as<keel::usize>(n) : 0u);
     if (!env) env = &eng_.session->workspaceEnv();
-    if (mRuntime(eng_).vm)
-        mRuntime(eng_).vm->assignInCallerFrame(n, name, val);
+    if (runtime(eng_).vm)
+        runtime(eng_).vm->assignInCallerFrame(n, name, val);
     env->set(name, keel::move(val));
 }
 
@@ -177,8 +177,8 @@ void EvalDriver::assignInBase(keel::StringRef name, Value val)
 
 void EvalDriver::syncFrameToEnv(Environment *env)
 {
-    if (mRuntime(eng_).vm)
-        mRuntime(eng_).vm->syncFrameToEnv(env);
+    if (runtime(eng_).vm)
+        runtime(eng_).vm->syncFrameToEnv(env);
 }
 
 void EvalDriver::syncEnvRemovalsToFrame(Environment *env)
@@ -223,12 +223,12 @@ keel::String EvalDriver::inputName(keel::i32 k)
         throw numkit::Error("inputname: argument index must be >= 1");
     if (callerDepth() < 1)
         throw numkit::Error("inputname: must be called from within a function");
-    const keel::i32 maxArgs = mRuntime(eng_).vm ? mRuntime(eng_).vm->currentFrameMaxInputArgs() : -1;
+    const keel::i32 maxArgs = runtime(eng_).vm ? runtime(eng_).vm->currentFrameMaxInputArgs() : -1;
     if (maxArgs >= 0 && k > maxArgs)
         throw numkit::Error("inputname: argument index exceeds number of function inputs",
                             0, 0, "inputname", "", "numkit:inputname:argNumOutOfRange");
 
-    const auto names = mRuntime(eng_).vm ? mRuntime(eng_).vm->currentFrameCallerArgNames()
+    const auto names = runtime(eng_).vm ? runtime(eng_).vm->currentFrameCallerArgNames()
                                : keel::ArrayRef<keel::String>{};
     if (k > keel::as<keel::i32>(names.size()))
         return {};
@@ -237,17 +237,17 @@ keel::String EvalDriver::inputName(keel::i32 k)
 
 keel::String EvalDriver::currentBuiltinArgName(keel::usize k) const
 {
-    return mRuntime(eng_).vm ? mRuntime(eng_).vm->currentBuiltinCallArgName(k) : keel::String{};
+    return runtime(eng_).vm ? runtime(eng_).vm->currentBuiltinCallArgName(k) : keel::String{};
 }
 
 keel::i64 EvalDriver::currentFunctionNargin() const
 {
-    return mRuntime(eng_).vm ? mRuntime(eng_).vm->currentFunctionNargin() : -1;
+    return runtime(eng_).vm ? runtime(eng_).vm->currentFunctionNargin() : -1;
 }
 
 keel::i64 EvalDriver::currentFunctionNargout() const
 {
-    return mRuntime(eng_).vm ? mRuntime(eng_).vm->currentFunctionNargout() : -1;
+    return runtime(eng_).vm ? runtime(eng_).vm->currentFunctionNargout() : -1;
 }
 
 keel::i64 EvalDriver::queryFunctionArity(const Value &target, bool isNargout)
@@ -261,11 +261,11 @@ keel::i64 EvalDriver::queryFunctionArity(const Value &target, bool isNargout)
         throw numkit::Error("nargin/nargout: argument must be a function handle or function name");
     }
 
-    const BytecodeChunk *curChunk = mRuntime(eng_).vm ? mRuntime(eng_).vm->currentFrameView().chunk : nullptr;
+    const BytecodeChunk *curChunk = runtime(eng_).vm ? runtime(eng_).vm->currentFrameView().chunk : nullptr;
     const auto res = resolveFuncHandle(
         name, &eng_.session->workspaceEnv(),
         (curChunk && curChunk->fileSubfuncs) ? curChunk->fileSubfuncs.get() : nullptr,
-        /*includeCompiled=*/mRuntime(eng_).compiler != nullptr);
+        /*includeCompiled=*/runtime(eng_).compiler != nullptr);
 
     auto computeArity = [isNargout](const keel::Array<keel::String> &params,
                                     const keel::Array<keel::String> &returns) -> keel::i64 {
@@ -304,7 +304,7 @@ keel::i64 EvalDriver::queryFunctionArity(const Value &target, bool isNargout)
 
 void EvalDriver::beginScript(const ASTNode *ast, keel::Arc<const keel::String> sourceCode)
 {
-    auto &mrt = mRuntime(eng_);
+    auto &mrt = runtime(eng_);
     mrt.savedScriptLocalUserFuncs.push_back(keel::move(mrt.scriptLocalUserFuncs));
     mrt.scriptLocalUserFuncs.clear();
     if (mrt.codeReg)
@@ -341,7 +341,7 @@ void EvalDriver::beginScript(const ASTNode *ast, keel::Arc<const keel::String> s
 
 void EvalDriver::endScript()
 {
-    auto &mrt = mRuntime(eng_);
+    auto &mrt = runtime(eng_);
     if (mrt.codeReg)
         mrt.codeReg->endScriptScope();
     eng_.bumpCallCacheEpoch();
@@ -355,7 +355,7 @@ void EvalDriver::endScript()
 
 void EvalDriver::promoteScriptLocalsToWorkspace()
 {
-    auto &mrt = mRuntime(eng_);
+    auto &mrt = runtime(eng_);
     for (auto [k, v] : mrt.scriptLocalUserFuncs)
         mrt.userFuncs.put(k.clone(), keel::move(v));
     mrt.scriptLocalUserFuncs.clear();
@@ -364,4 +364,4 @@ void EvalDriver::promoteScriptLocalsToWorkspace()
     eng_.bumpCallCacheEpoch();
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

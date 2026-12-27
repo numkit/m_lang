@@ -11,7 +11,7 @@
 #include <numkit/engine/spi/stack_guard.hpp>
 #include <numkit/value/error.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 namespace {
 
@@ -368,4 +368,4 @@ keel::u16 ChunkCompiler::compileCommandCall(const ASTNode *node)
     return ansReg;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

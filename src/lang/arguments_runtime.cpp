@@ -18,7 +18,7 @@
 #include <numkit/value/struct_ops.hpp>
 #include <numkit/value/coercions.hpp>
 
-namespace numkit::lang {
+namespace numkit::m_lang::lang {
 namespace {
 
 bool isNumericOrLogicalClassName(keel::StringRef cls) noexcept
@@ -537,4 +537,4 @@ void registerArgumentsRuntime(Engine &engine)
     engine.registerFunction("mustBeMember",             &rt_mustBeMember);
 }
 
-} // namespace numkit::lang
+} // namespace numkit::m_lang::lang

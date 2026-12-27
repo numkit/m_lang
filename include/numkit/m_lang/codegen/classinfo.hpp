@@ -1,4 +1,4 @@
-// codegen/include/numkit/codegen/classinfo.hpp
+// include/numkit/m_lang/codegen/classinfo.hpp
 //
 // Class table (build plan §12, brick 4): parse a CLASSDEF_DEF into a
 // ClassInfo (fields with inferred types, methods, value-vs-handle) and a
@@ -15,7 +15,7 @@
 #include <numkit/m_lang/codegen/transfer.hpp>
 #include <numkit/m_lang/codegen/type_lattice.hpp>
 
-#include <numkit/m_lang/m_ast.hpp>
+#include <numkit/m_lang/ast.hpp>
 
 #include <keel/array.h>
 #include <keel/core.h>
@@ -23,7 +23,7 @@
 #include <keel/ref.h>
 #include <keel/string.h>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 struct ClassField {
     keel::String   name;
@@ -125,4 +125,4 @@ ClassInfo buildClassInfo(const ASTNode &classDef, keel::i32 id, const TransferRe
 keel::usize collectClasses(const ASTNode &root, ClassRegistry &reg,
                            const TransferRegistry &reg2);
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

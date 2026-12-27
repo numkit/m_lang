@@ -1,12 +1,15 @@
-// src/engine/compile_host.hpp
+// src/runtime/compile_host.hpp
 #pragma once
 
 #include "compiler/compile_host.hpp"
 
 namespace numkit {
+class Engine;
+} // namespace numkit
+
+namespace numkit::m_lang {
 
 class CodeRegistry;
-class Engine;
 
 class EngineCompileHost final : public CompileHost
 {
@@ -63,4 +66,4 @@ private:
     CodeRegistry &codeReg_;
 };
 
-} // namespace numkit
+} // namespace numkit::m_lang

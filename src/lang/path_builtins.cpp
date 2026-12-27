@@ -3,7 +3,7 @@
 // Search-path and symbol-location builtins (which, addpath, rmpath, path, rehash).
 
 #include <keel/array.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/core.h>
 #include <keel/format.h>
 #include <keel/ref.h>
@@ -21,7 +21,7 @@
 #include <numkit/value/string_ops.hpp>
 #include <numkit/value/value.hpp>
 
-namespace numkit::lang {
+namespace numkit::m_lang::lang {
 
 namespace {
 
@@ -43,14 +43,14 @@ void builtin_which(keel::ArrayRef<Value> args, keel::usize nargout, keel::MutArr
         || (env->isGlobal(baseName) && env->globalsEnv()
             && env->globalsEnv()->get(baseName)))
         res.assign("variable");
-    else if (mRuntime(coreEngine(ctx)).hasUserFunction(baseName))
+    else if (runtime(coreEngine(ctx)).hasUserFunction(baseName))
         res = keel::format("{} is a user-defined function.", baseName);
     else if (engineImpl(coreEngine(ctx)).funcs->hasExternalFunction(baseName))
         res = keel::format("built-in ({})", baseName);
     else {
         auto *ext = ctx.engine->findExternal(baseName, env);
         if (ext) {
-            auto qualified = mRuntime(coreEngine(ctx)).mfiles->bareNameSource(baseName);
+            auto qualified = runtime(coreEngine(ctx)).mfiles->bareNameSource(baseName);
             if (qualified.empty())
                 res = keel::format("built-in ({})", baseName);
             else
@@ -215,7 +215,7 @@ void builtin_addpath(keel::ArrayRef<Value> args, keel::usize nargout, keel::MutA
         extractPathTextArgs(a, dirItems, "addpath", "MATLAB:addpath:InvalidInput");
     }
 
-    MFileResolver &mfiles = *mRuntime(eng).mfiles;
+    MFileResolver &mfiles = *runtime(eng).mfiles;
     keel::usize frontIdx = 0u;
     keel::Array<keel::StringRef> parts;
     for (keel::usize i = 0u; i < dirItems.size(); ++i) {
@@ -249,7 +249,7 @@ void builtin_rmpath(keel::ArrayRef<Value> args, keel::usize nargout, keel::MutAr
     for (const auto &a : args)
         extractPathTextArgs(a, dirItems, "rmpath", "MATLAB:rmpath:InvalidInput");
 
-    MFileResolver &mfiles = *mRuntime(eng).mfiles;
+    MFileResolver &mfiles = *runtime(eng).mfiles;
     keel::Array<keel::StringRef> parts;
     for (keel::usize i = 0u; i < dirItems.size(); ++i) {
         parts.clear();
@@ -297,7 +297,7 @@ void builtin_path(keel::ArrayRef<Value> args, keel::usize nargout, keel::MutArra
     auto current = eng.path().clone(mr);
     for (const auto &p : current) eng.rmPath(p);
 
-    MFileResolver &mfiles = *mRuntime(eng).mfiles;
+    MFileResolver &mfiles = *runtime(eng).mfiles;
     keel::Array<keel::StringRef> parts;
     for (keel::usize i = 0u; i < dirItems.size(); ++i) {
         if (dirItems[i].empty())
@@ -335,4 +335,4 @@ void registerSearchPathBuiltins(Engine &engine)
     engine.registerFunction("rehash",  &builtin_rehash);
 }
 
-} // namespace numkit::lang
+} // namespace numkit::m_lang::lang

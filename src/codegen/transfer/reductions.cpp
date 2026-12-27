@@ -1,4 +1,4 @@
-// codegen/src/transfer/reductions.cpp
+// src/codegen/transfer/reductions.cpp
 //
 // Transfer functions for reduction, set, sort, and vector-summary builtins.
 
@@ -6,7 +6,7 @@
 #include <keel/core.h>
 #include <numkit/m_lang/codegen/transfer.hpp>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 namespace {
 
@@ -613,4 +613,4 @@ void registerReductionTransfers(TransferRegistry &reg)
     reg.add("sort", sortTransfer);  // sort(x[, 'ascend'|'descend']) -> same shape (native std::sort)
 }
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

@@ -7,7 +7,7 @@
 #include <keel/core.h>
 #include <keel/ref.h>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 enum class OpCode : keel::u8 {
     // ── Data movement ────────────────────────────────────────
@@ -250,4 +250,4 @@ enum class FastBuiltinId : keel::i8
 
 [[nodiscard]] keel::StringRef fastBuiltinName(FastBuiltinId id) noexcept;
 
-} // namespace numkit
+} // namespace numkit::m_lang

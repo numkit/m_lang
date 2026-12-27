@@ -2,7 +2,7 @@
 #include "common/code_registry.hpp"
 #include <keel/format.h>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 void CodeRegistry::putWorkspace(keel::String name, keel::Arc<BytecodeChunk> chunk)
 {
@@ -117,4 +117,4 @@ void CodeRegistry::promoteScriptLocalsToWorkspace()
     scriptLocalChunks_.clear();
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

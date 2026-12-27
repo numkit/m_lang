@@ -21,10 +21,13 @@
 #include <numkit/value/value.hpp>
 
 namespace numkit {
-
 class DebugHook;
 class Engine;
 class Environment;
+} // namespace numkit
+
+namespace numkit::m_lang {
+
 struct CallbackBuiltin;
 
 struct VmResolvedCallable
@@ -205,4 +208,4 @@ private:
     const CodeRegistry &code_;
 };
 
-} // namespace numkit
+} // namespace numkit::m_lang

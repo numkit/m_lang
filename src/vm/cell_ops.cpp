@@ -18,7 +18,7 @@
 #include <numkit/value/vm_fast.hpp>
 #include "vm/internal.hpp"
 
-namespace numkit::vm_exec {
+namespace numkit::m_lang::vm_exec {
 
 namespace {
 bool popMatchingCellDetach(VmFiber &fib, keel::usize contAbs, keel::usize valAbs,
@@ -411,4 +411,4 @@ bool execCellOp(VmImpl &vm, const Instruction &I, Value *R, CallFrame &frame, co
     return false;
 }
 
-} // namespace numkit::vm_exec
+} // namespace numkit::m_lang::vm_exec

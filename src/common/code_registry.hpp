@@ -11,7 +11,7 @@
 #include <keel/string.h>
 #include "common/bytecode.hpp"
 
-namespace numkit {
+namespace numkit::m_lang {
 
 class CodeRegistry
 {
@@ -83,4 +83,4 @@ private:
     keel::u64 epoch_ = 1;
 };
 
-} // namespace numkit
+} // namespace numkit::m_lang

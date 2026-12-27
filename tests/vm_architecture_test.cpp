@@ -1,4 +1,4 @@
-// tests/gtest/vm_architecture_test.cpp
+// tests/vm_architecture_test.cpp
 // Pure L2 VM architectural invariants, CodeRegistry epochs, fiber re-entrancy,
 // zero-copy debug pause/eval/abort, and unwind hygiene tests.
 
@@ -11,9 +11,10 @@
 #include "vm/vm.hpp"
 #include <numkit/engine/debug_session.hpp>
 #include <numkit/engine/engine.hpp>
-#include <numkit/m_lang/m_lang.hpp>
+#include <numkit/m_lang/lang.hpp>
 
 using namespace numkit;
+using namespace numkit::m_lang;
 
 namespace {
 

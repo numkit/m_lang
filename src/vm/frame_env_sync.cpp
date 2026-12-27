@@ -10,7 +10,7 @@
 #include "vm/internal.hpp"
 #include "vm/vm_impl.hpp"
 
-namespace numkit::vm_env {
+namespace numkit::m_lang::vm_env {
 
 void assignInCallerFrame(VmImpl &vm, keel::i32 n, keel::StringRef name, const Value &val)
 {
@@ -270,4 +270,4 @@ vm_kernels::CallEnvRef makeCallEnvRef(VmImpl &vm) noexcept
     return vm_kernels::CallEnvRef{resolveCallEnvPtr, &vm};
 }
 
-} // namespace numkit::vm_env
+} // namespace numkit::m_lang::vm_env

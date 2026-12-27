@@ -16,7 +16,7 @@
 #include <numkit/value/tensor_ops.hpp>
 #include <numkit/value/text_format.hpp>
 
-namespace numkit::vm_kernels {
+namespace numkit::m_lang::vm_kernels {
 
 void indirectIndex(VmHost &host, CallEnvRef callEnv, const Instruction &I, Value *R)
 {
@@ -155,4 +155,4 @@ void displayValue(VmHost &host, const Instruction &I, Value *R, const BytecodeCh
     displayNamedValue(host, R[I.a], chunk.strings[I.d]);
 }
 
-} // namespace numkit::vm_kernels
+} // namespace numkit::m_lang::vm_kernels

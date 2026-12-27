@@ -13,11 +13,14 @@
 #include <numkit/engine/types.hpp>
 
 namespace numkit {
+class Engine;
+class Environment;
+} // namespace numkit
+
+namespace numkit::m_lang {
 
 struct BytecodeChunk;
 class CodeRegistry;
-class Engine;
-class Environment;
 struct VmContinuation;
 struct VmImpl;
 
@@ -107,4 +110,4 @@ private:
     keel::UniquePtr<VmImpl> impl_;
 };
 
-} // namespace numkit
+} // namespace numkit::m_lang

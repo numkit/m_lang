@@ -1,4 +1,4 @@
-// codegen/include/numkit/codegen/inference.hpp
+// include/numkit/m_lang/codegen/inference.hpp
 //
 // The inference driver — the engine middle that turns the transfer
 // rules into actual type inference over parsed code. It walks the AST
@@ -20,7 +20,7 @@
 #include <numkit/m_lang/codegen/transfer.hpp>
 #include <numkit/m_lang/codegen/type_lattice.hpp>
 
-#include <numkit/m_lang/m_ast.hpp>
+#include <numkit/m_lang/ast.hpp>
 
 #include <keel/core.h>
 #include <keel/hash_map.h>
@@ -28,7 +28,7 @@
 #include <keel/ref.h>
 #include <keel/string.h>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 // Forward-declared: when supplied to inference, a FIELD_ACCESS `obj.f` on
 // an object-typed value resolves to the class field's type. nullptr (the
@@ -151,4 +151,4 @@ void inferStmt(const ASTNode &stmt, TypeEnv &env, const TransferRegistry &reg,
 // returning the final environment.
 TypeEnv inferProgram(const ASTNode &root, const TransferRegistry &reg);
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

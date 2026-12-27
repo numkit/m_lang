@@ -8,7 +8,7 @@
 #include <keel/string.h>
 #include <numkit/value/error.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 struct VmDebugState
 {
@@ -39,4 +39,4 @@ struct VmDebugState
     }
 };
 
-} // namespace numkit
+} // namespace numkit::m_lang

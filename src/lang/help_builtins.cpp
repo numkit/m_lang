@@ -5,7 +5,7 @@
 // active engine symbol tables.
 
 #include <keel/algo.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/array.h>
 #include <keel/core.h>
 #include <keel/format.h>
@@ -24,7 +24,7 @@
 #include <numkit/value/cell_ops.hpp>
 #include <numkit/value/struct_ops.hpp>
 
-namespace numkit::lang {
+namespace numkit::m_lang::lang {
 
 namespace {
 
@@ -111,7 +111,7 @@ keel::String helpTextForQuery(const Engine &eng, keel::StringRef query, keel::Al
     const DynamicHelpTopic *owner = nullptr;
     if (const DynamicHelpItem *it = findTopicItem(eng, query, &owner))
         return formatItemDetails(*it, owner, alloc);
-    if (const auto *mrt = findMRuntime(eng); mrt && mrt->hasUserFunction(query))
+    if (const auto *mrt = findRuntime(eng); mrt && mrt->hasUserFunction(query))
         return keel::format(" {} is a user-defined function.\n", query);
     if (engineImpl(eng).funcs->hasExternalFunction(query))
         return keel::format(" {} is a built-in function.\n", query);
@@ -293,7 +293,7 @@ void rt_inmem(keel::ArrayRef<Value>, keel::usize nargout,
 {
     Engine &eng = coreEngine(ctx);
     auto *mr = eng.allocator();
-    keel::Array<keel::String> fns = mRuntime(eng).userFunctionNames(mr);
+    keel::Array<keel::String> fns = runtime(eng).userFunctionNames(mr);
     Value cellM = cells::create(fns.size(), 1u, mr);
     for (keel::usize i = 0; i < fns.size(); ++i)
         cells::atMut(cellM, i) = Value::fromString(fns[i].as_ref(), mr);
@@ -316,4 +316,4 @@ void registerHelpBuiltins(Engine &engine)
     engine.registerFunction("inmem",      &rt_inmem);
 }
 
-} // namespace numkit::lang
+} // namespace numkit::m_lang::lang

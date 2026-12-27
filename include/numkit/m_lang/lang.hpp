@@ -1,5 +1,5 @@
 #pragma once
-// include/numkit/m_lang/m_lang.hpp
+// include/numkit/m_lang/lang.hpp
 //
 // Public entry points for attaching the .m language backend to a numkit::Engine,
 // plus .m-specific constants/pseudo-var helpers and fusion rule registration.
@@ -11,10 +11,12 @@
 #include <numkit/value/value.hpp>
 
 namespace numkit {
-
 class Engine;
+} // namespace numkit
 
-// Reserved .m constants & pseudo-variables (relocated from L1 engine/types.hpp).
+namespace numkit::m_lang {
+
+// Reserved .m constants & pseudo-variables.
 [[nodiscard]] constexpr bool isBuiltinConstant(keel::StringRef name) noexcept
 {
     return name == "pi" || name == "i" || name == "j";
@@ -35,23 +37,19 @@ Value makeMExceptionObject(keel::StringRef message,
                            keel::ArrayRef<CallStackFrame> stack,
                            keel::Allocator *mr);
 
-// Compatibility entry point forwarding to m_lang::install(engine).
-void installLanguageRuntime(Engine &engine);
-
-} // namespace numkit
-
-namespace numkit::m_lang {
-
 /// Install the .m language backend onto `engine` (idempotent).
 void install(Engine &engine);
 
 /// Ensure the .m language backend is installed onto `engine`.
 void ensureInstalled(Engine &engine);
 
-/// Register an element-wise AST fusion rule on the .m backend.
+/// Install the .m language backend and all core .m language builtins onto `engine`.
+void installLanguageRuntime(Engine &engine);
+
+/// Register a VM block-level elementwise fusion rule on the .m runtime attached to `engine`.
 void addFusionRule(Engine &engine, FusionRule rule);
 
-/// Register tree-fusion match/exec callbacks on the .m backend.
+/// Configure the tree-level AST fusion matcher and executor on `engine`'s .m runtime.
 void setTreeFusion(Engine &engine, TreeFusionMatchFn matchFn, TreeFusionExecFn execFn);
 
 } // namespace numkit::m_lang

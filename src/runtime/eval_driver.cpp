@@ -1,7 +1,7 @@
-// src/engine/engine_eval.cpp
+// src/runtime/eval_driver.cpp
 // Script eval/evalSafe execution, scope sync, and debug resume.
 #include <keel/array.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/number.h>
 #include <keel/algo.h>
 #include <keel/exception.h>
@@ -30,12 +30,12 @@
 #include <numkit/engine/spi/runtime_utils.hpp>
 #include "runtime/script_batcher.hpp"
 #include <numkit/engine/spi/session_context.hpp>
-#include <numkit/m_lang/m_lexer.hpp>
-#include <numkit/m_lang/m_parser.hpp>
+#include <numkit/m_lang/lexer.hpp>
+#include <numkit/m_lang/parser.hpp>
 #include <numkit/engine/lang_backend.hpp>
 #include "vm/vm.hpp"
 
-namespace numkit {
+namespace numkit::m_lang {
 
 // ============================================================
 // eval
@@ -51,9 +51,9 @@ Value EvalDriver::runOneChunk(const ASTNode *ast, keel::Arc<const keel::String> 
         *outReturnedEarly = false;
     auto &sess = *eng_.session;
     sess.resetClearAllFlag();
-    mRuntime(eng_).vm->clearLastVarMap();
+    runtime(eng_).vm->clearLastVarMap();
 
-    auto chunk = mRuntime(eng_).compiler->compile(ast, src);
+    auto chunk = runtime(eng_).compiler->compile(ast, src);
 
     // Register this chunk's OWN `global X` declarations (NOT the inherited
     // globalNames seed — iterating that would resurrect a global cleared
@@ -72,8 +72,8 @@ Value EvalDriver::runOneChunk(const ASTNode *ast, keel::Arc<const keel::String> 
     };
 
     try {
-        Value result = mRuntime(eng_).vm->execute(chunk);
-        const bool returnedEarly = mRuntime(eng_).vm->lastChunkReturnedEarly();
+        Value result = runtime(eng_).vm->execute(chunk);
+        const bool returnedEarly = runtime(eng_).vm->lastChunkReturnedEarly();
         syncVMToWorkspace();
         updateTopLevelGlobals();
         if (outReturnedEarly)
@@ -241,8 +241,8 @@ Value EvalDriver::evalBaseImpl(keel::StringRef code, bool suppressTopLevelDispla
             --s.evalEntryDepth_;
             if (topLevel) {
                 s.deadlineNs_ = 0;
-                if (mRuntime(eng).classes->hasPendingFinalizers())
-                    mRuntime(eng).classes->drainUnreferencedFinalizers();
+                if (runtime(eng).classes->hasPendingFinalizers())
+                    runtime(eng).classes->drainUnreferencedFinalizers();
             }
         }
     } _timeoutGuard{eng_};
@@ -251,9 +251,9 @@ Value EvalDriver::evalBaseImpl(keel::StringRef code, bool suppressTopLevelDispla
     auto src = keel::make_arc<const keel::String>(keel::String::from(code));
     if (callerDepth() == 0)
         eng_.session->clearLastErrorStack();
-    mRuntime(eng_).mfiles->refreshStaleMFiles();
-    if (mRuntime(eng_).vm)
-        mRuntime(eng_).vm->flushWorkspaceFrame();
+    runtime(eng_).mfiles->refreshStaleMFiles();
+    if (runtime(eng_).vm)
+        runtime(eng_).vm->flushWorkspaceFrame();
 
     auto ast = parseCode(*src);
     if (outFileEntry)
@@ -290,7 +290,7 @@ Value EvalDriver::evalBaseImpl(keel::StringRef code, bool suppressTopLevelDispla
         if (!isScript) {
             for (auto &c : ast->children) {
                 if (c && c->type == NodeType::FUNCTION_DEF)
-                    mRuntime(eng_).compiler->registerFunction(c.get(), src);
+                    runtime(eng_).compiler->registerFunction(c.get(), src);
             }
         }
         return executeBatchedTopLevelBlock(eng_.facade, *ast, src, callerDepth() == 0, outReturnedEarly);
@@ -363,7 +363,7 @@ Value makeMExceptionObject(keel::StringRef message,
 
 keel::Array<CallStackFrame> EvalDriver::captureCallStack() const
 {
-    return mRuntime(eng_).vm ? mRuntime(eng_).vm->captureCallStack() : keel::Array<CallStackFrame>{};
+    return runtime(eng_).vm ? runtime(eng_).vm->captureCallStack() : keel::Array<CallStackFrame>{};
 }
 
 // ============================================================
@@ -371,16 +371,16 @@ keel::Array<CallStackFrame> EvalDriver::captureCallStack() const
 // ============================================================
 ExecStatus EvalDriver::debugResume(DebugAction action)
 {
-    if (!mRuntime(eng_).vm)
+    if (!runtime(eng_).vm)
         throw Error("debugger requires the VM backend", 0, 0, "",
                     "", "numkit:debug:requiresVM");
-    if (!mRuntime(eng_).vm->isPaused())
+    if (!runtime(eng_).vm->isPaused())
         return ExecStatus::Completed;
 
     if (auto *ctrl = eng_.session->debugHook())
-        ctrl->setResumeAction(action, mRuntime(eng_).vm->callDepth());
+        ctrl->setResumeAction(action, runtime(eng_).vm->callDepth());
 
-    ExecStatus status = mRuntime(eng_).vm->resumeExecution();
+    ExecStatus status = runtime(eng_).vm->resumeExecution();
 
     if (status == ExecStatus::Completed)
         syncVMToWorkspace();
@@ -397,7 +397,7 @@ void EvalDriver::syncVMToWorkspace()
         syncScopeClearAll(&ws);
         sess.resetClearAllFlag();
     }
-    for (const auto &[name, val] : mRuntime(eng_).vm->lastVarMap()) {
+    for (const auto &[name, val] : runtime(eng_).vm->lastVarMap()) {
         if (val.isUnset() || val.isDeleted()) {
             ws.remove(name);
             writeThroughScopeVar(&ws, name, val);
@@ -422,7 +422,7 @@ void EvalDriver::syncVMToScope(Environment *scope)
         syncScopeClearAll(scope);
         sess.resetClearAllFlag();
     }
-    for (const auto &[name, val] : mRuntime(eng_).vm->lastVarMap()) {
+    for (const auto &[name, val] : runtime(eng_).vm->lastVarMap()) {
         if (val.isUnset() || val.isDeleted()) {
             scope->remove(name);
             writeThroughScopeVar(scope, name, val);
@@ -439,7 +439,7 @@ Value EvalDriver::runAstInScope(ASTNode *ast, const keel::Arc<const keel::String
     if (outReturnedEarly)
         *outReturnedEarly = false;
     auto &sess = *eng_.session;
-    auto callerSnapshot = mRuntime(eng_).vm->snapshotFrameVars(scope);
+    auto callerSnapshot = runtime(eng_).vm->snapshotFrameVars(scope);
     scope->forEachLocal([&](const keel::String &n, const Value &v) {
         if (v.isUnset() || v.isDeleted()) return;
         callerSnapshot.try_insert(n.clone(), v);
@@ -457,7 +457,7 @@ Value EvalDriver::runAstInScope(ASTNode *ast, const keel::Arc<const keel::String
     } guard{sess, prevClearAll};
 
     sess.resetClearAllFlag();
-    mRuntime(eng_).vm->clearLastVarMap();
+    runtime(eng_).vm->clearLastVarMap();
 
     struct EnvCompileScopeView final : CompileScopeView
     {
@@ -490,12 +490,12 @@ Value EvalDriver::runAstInScope(ASTNode *ast, const keel::Arc<const keel::String
     } scopeView{scope, callerDynPtr};
 
     CompileContext cctx{&scopeView};
-    auto chunk = mRuntime(eng_).compiler->compile(ast, src, cctx);
+    auto chunk = runtime(eng_).compiler->compile(ast, src, cctx);
 
     Value result;
     try {
-        result = mRuntime(eng_).vm->executeInScope(chunk, scope, callerDynPtr);
-        const bool returnedEarly = mRuntime(eng_).vm->lastChunkReturnedEarly();
+        result = runtime(eng_).vm->executeInScope(chunk, scope, callerDynPtr);
+        const bool returnedEarly = runtime(eng_).vm->lastChunkReturnedEarly();
         syncVMToScope(scope);
         if (outReturnedEarly)
             *outReturnedEarly = returnedEarly;
@@ -540,8 +540,8 @@ Value EvalDriver::evalInline(keel::StringRef code, Environment *scope,
 
 void EvalDriver::requestCallerReturnFromEval()
 {
-    if (mRuntime(eng_).vm)
-        mRuntime(eng_).vm->requestCallerFrameReturn();
+    if (runtime(eng_).vm)
+        runtime(eng_).vm->requestCallerFrameReturn();
 }
 
 Value EvalDriver::evalFileSource(keel::StringRef code, Environment *scope,
@@ -638,9 +638,9 @@ void EvalDriver::evalMulti(keel::StringRef code, Environment *scope, keel::usize
         eng_.session->checkCancelledNow();
         if (callerDepth() == 0)
             eng_.session->clearLastErrorStack();
-        mRuntime(eng_).mfiles->refreshStaleMFiles();
-        if (mRuntime(eng_).vm)
-            mRuntime(eng_).vm->flushWorkspaceFrame();
+        runtime(eng_).mfiles->refreshStaleMFiles();
+        if (runtime(eng_).vm)
+            runtime(eng_).vm->flushWorkspaceFrame();
         rewriteVarHeadedCommands(ast.get());
         runOneChunk(ast.get(), src);
     } else {
@@ -656,4 +656,4 @@ void EvalDriver::evalMulti(keel::StringRef code, Environment *scope, keel::usize
             outs[k] = *vp;
     }
 }
-} // namespace numkit
+} // namespace numkit::m_lang

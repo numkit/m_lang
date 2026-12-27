@@ -9,9 +9,9 @@
 #include <numkit/value/error.hpp>
 #include <numkit/engine/spi/stack_guard.hpp>
 #include "common/user_function.hpp"
-#include "frontend/m_scope_analysis.hpp"
+#include "frontend/scope_analysis.hpp"
 
-namespace numkit {
+namespace numkit::m_lang {
 
 using scope::collectDirectNestedDefs;
 using scope::collectScopeGlobalPersistentDecls;
@@ -464,4 +464,4 @@ keel::u16 ChunkCompiler::compileDeleteAssign(const ASTNode *node)
     return arr;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

@@ -10,7 +10,7 @@
 #include <numkit/engine/spi/stack_guard.hpp>
 #include <numkit/value/error.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 // `inputname(k)` inside the callee can return it), otherwise empty.
 // Skips the side-table write entirely if every arg is non-identifier
@@ -553,4 +553,4 @@ keel::u16 ChunkCompiler::compileCall(const ASTNode *node)
     return dst;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

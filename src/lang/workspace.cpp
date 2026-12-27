@@ -8,7 +8,7 @@
 // Cluster: clear / import / assignin / inputname / who / whos / exist / clearvars.
 // (clc / which stay in toolboxes/builtin — path/meta, not workspace runtime.)
 #include <keel/algo.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/arena.h>
 #include <keel/array.h>
 #include <keel/core.h>
@@ -39,7 +39,7 @@
 #include <numkit/value/value_type.hpp> // mtypeName (whos)
 #include <numkit/value/cell_ops.hpp>
 
-namespace numkit::lang {
+namespace numkit::m_lang::lang {
 
 namespace {
 
@@ -50,8 +50,8 @@ void rt_clear(keel::ArrayRef<Value> args, keel::usize nargout,
         throw numkit::Error("clear: too many output arguments", 0, 0, "clear", "", "numkit:clear:nargout");
     auto *env = ctx.env;
     auto &eimpl = engineImpl(coreEngine(ctx));
-    mRuntime(eimpl).eval->syncFrameToEnv(env);
-    bool insideFunc = mRuntime(eimpl).eval->isInsideFunctionCall();
+    runtime(eimpl).eval->syncFrameToEnv(env);
+    bool insideFunc = runtime(eimpl).eval->isInsideFunctionCall();
 
     if (args.empty()) {
         env->clearAll();
@@ -59,7 +59,7 @@ void rt_clear(keel::ArrayRef<Value> args, keel::usize nargout,
             eimpl.session->reinstallConstants();
             eimpl.session->markClearAll();
         }
-        mRuntime(eimpl).eval->syncEnvRemovalsToFrame(env);
+        runtime(eimpl).eval->syncEnvRemovalsToFrame(env);
         outs[0] = Value();
         return;
     }
@@ -97,10 +97,10 @@ void rt_clear(keel::ArrayRef<Value> args, keel::usize nargout,
             }
         };
         applyTo(env);
-        mRuntime(eimpl).eval->syncEnvRemovalsToFrame(env);
+        runtime(eimpl).eval->syncEnvRemovalsToFrame(env);
         if (!insideFunc && env != &coreEngine(ctx).workspaceEnv()) {
             applyTo(&coreEngine(ctx).workspaceEnv());
-            mRuntime(eimpl).eval->syncEnvRemovalsToFrame(&coreEngine(ctx).workspaceEnv());
+            runtime(eimpl).eval->syncEnvRemovalsToFrame(&coreEngine(ctx).workspaceEnv());
         }
         outs[0] = Value();
         return;
@@ -120,7 +120,7 @@ void rt_clear(keel::ArrayRef<Value> args, keel::usize nargout,
                 }
             }
         }
-        mRuntime(eimpl).eval->syncEnvRemovalsToFrame(env);
+        runtime(eimpl).eval->syncEnvRemovalsToFrame(env);
         outs[0] = Value();
         return;
     }
@@ -136,21 +136,21 @@ void rt_clear(keel::ArrayRef<Value> args, keel::usize nargout,
             eimpl.session->reinstallConstants();
             eimpl.session->markClearAll();
         }
-        mRuntime(eimpl).eval->syncEnvRemovalsToFrame(env);
+        runtime(eimpl).eval->syncEnvRemovalsToFrame(env);
         coreEngine(ctx).collectHandleCycles();
     } else if (first == "all" || first == "classes") {
         if (insideFunc) {
             env->clearAll();
-            mRuntime(eimpl).eval->syncEnvRemovalsToFrame(env);
+            runtime(eimpl).eval->syncEnvRemovalsToFrame(env);
             coreEngine(ctx).collectHandleCycles();
         } else {
             env->clearAll();
             eimpl.funcs->clearAllPersistent();
-            mRuntime(eimpl).eval->syncEnvRemovalsToFrame(env);
+            runtime(eimpl).eval->syncEnvRemovalsToFrame(env);
             coreEngine(ctx).collectHandleCycles();
-            mRuntime(eimpl).clearUserFunctions();
-            mRuntime(eimpl).classes->clearClassDefs();
-            mRuntime(eimpl).reinstallBuiltinSources();
+            runtime(eimpl).clearUserFunctions();
+            runtime(eimpl).classes->clearClassDefs();
+            runtime(eimpl).reinstallBuiltinSources();
             engineImpl(coreEngine(ctx)).session->notifyAttachmentsClearAll();
             eimpl.session->reinstallConstants();
             eimpl.session->markClearAll();
@@ -159,8 +159,8 @@ void rt_clear(keel::ArrayRef<Value> args, keel::usize nargout,
         if (!insideFunc) {
             eimpl.funcs->clearAllPersistent();
             coreEngine(ctx).collectHandleCycles();
-            mRuntime(eimpl).clearUserFunctions();
-            mRuntime(eimpl).reinstallBuiltinSources();
+            runtime(eimpl).clearUserFunctions();
+            runtime(eimpl).reinstallBuiltinSources();
         }
     } else {
         for (auto &a : args) {
@@ -186,7 +186,7 @@ void rt_clear(keel::ArrayRef<Value> args, keel::usize nargout,
                     eimpl.funcs->clearPersistentForFunc(pat);
             }
         }
-        mRuntime(eimpl).eval->syncEnvRemovalsToFrame(env);
+        runtime(eimpl).eval->syncEnvRemovalsToFrame(env);
         coreEngine(ctx).collectHandleCycles();
     }
     outs[0] = Value();
@@ -256,7 +256,7 @@ void rt_import(keel::ArrayRef<Value> args, keel::usize nargout,
         if (imp.wildcard) fail("'as' alias is not allowed with wildcard import");
         imp.alias = asString(args[2], 2);
         if (imp.alias.empty()) fail("alias name must be non-empty");
-        if (!mRuntime(coreEngine(ctx)).mfiles->importTargetExists(imp))
+        if (!runtime(coreEngine(ctx)).mfiles->importTargetExists(imp))
             throw Error(keel::format("import: arguments to import must name existing packages, classes, or functions ('{}')", s0),
                         0, 0, "import", "", "numkit:import:notFound");
         ctx.env->pushImport(keel::move(imp));
@@ -268,7 +268,7 @@ void rt_import(keel::ArrayRef<Value> args, keel::usize nargout,
         keel::String spec = asString(args[i], i);
         Import imp;
         parseSpec(spec, imp);
-        if (!mRuntime(coreEngine(ctx)).mfiles->importTargetExists(imp))
+        if (!runtime(coreEngine(ctx)).mfiles->importTargetExists(imp))
             throw Error(keel::format("import: arguments to import must name existing packages, classes, or functions ('{}')", spec),
                         0, 0, "import", "", "numkit:import:notFound");
         ctx.env->pushImport(keel::move(imp));
@@ -294,7 +294,7 @@ void rt_assignin(keel::ArrayRef<Value> args, keel::usize,
         throw Error(keel::format("assignin: invalid variable name '{}'", name).c_str(),
                     0, 0, "assignin", "", "numkit:assignin:invalidVarName");
     if (where == "base") {
-        mRuntime(coreEngine(ctx)).eval->assignInBase(name, args[2]);
+        runtime(coreEngine(ctx)).eval->assignInBase(name, args[2]);
     } else if (where == "caller") {
         if (coreEngine(ctx).callerDepth() < 1)
             throw numkit::Error(
@@ -316,7 +316,7 @@ void rt_inputname(keel::ArrayRef<Value> args, keel::usize,
     keel::i32 k = keel::as<keel::i32>(kd);
     if (keel::as<keel::f64>(k) != kd || k < 1)
         throw numkit::Error("inputname: k must be a positive integer");
-    keel::String name = mRuntime(coreEngine(ctx)).eval->inputName(k);
+    keel::String name = runtime(coreEngine(ctx)).eval->inputName(k);
     outs[0] = name.empty()
                   ? Value::matrix(0, 0, ValueType::CHAR, ctx.engine->allocator())
                   : Value::fromString(name, ctx.engine->allocator());
@@ -330,7 +330,7 @@ void rt_exist(keel::ArrayRef<Value> args, keel::usize,
     keel::String varName = args[0].toString();
     auto *env = ctx.env;
     auto &eimpl = engineImpl(coreEngine(ctx));
-    mRuntime(eimpl).eval->syncFrameToEnv(env);
+    runtime(eimpl).eval->syncFrameToEnv(env);
 
     keel::String typeFilter;
     if (args.size() >= 2 && args[1].isText())
@@ -350,7 +350,7 @@ void rt_exist(keel::ArrayRef<Value> args, keel::usize,
         };
         bool found = isBuiltinValueClass(varName) || (ctx.engine->findClass(varName) != nullptr);
         if (!found) {
-            keel::discard(mRuntime(eimpl).mfiles->lookupUserFunction(varName, env));
+            keel::discard(runtime(eimpl).mfiles->lookupUserFunction(varName, env));
             found = (ctx.engine->findClass(varName) != nullptr);
         }
         const keel::f64 c = found ? 8.0 : 0.0;
@@ -430,7 +430,7 @@ void rt_clearvars(keel::ArrayRef<Value> args, keel::usize nargout,
         throw numkit::Error("clearvars: too many output arguments", 0, 0, "clearvars", "", "numkit:clearvars:nargout");
     auto *env = ctx.env;
     auto &eimpl = engineImpl(coreEngine(ctx));
-    mRuntime(eimpl).eval->syncFrameToEnv(env);
+    runtime(eimpl).eval->syncFrameToEnv(env);
 
     keel::Array<keel::String> candidates = env->localNames();
     for (const auto &p : env->persistentNames())
@@ -438,7 +438,7 @@ void rt_clearvars(keel::ArrayRef<Value> args, keel::usize nargout,
 
     if (args.empty()) {
         for (const auto &n : candidates) env->remove(n);
-        mRuntime(eimpl).eval->syncEnvRemovalsToFrame(env);
+        runtime(eimpl).eval->syncEnvRemovalsToFrame(env);
         outs[0] = Value();
         return;
     }
@@ -481,7 +481,7 @@ void rt_clearvars(keel::ArrayRef<Value> args, keel::usize nargout,
             if (exceptMode ? !hit : hit) env->remove(n);
         }
     }
-    mRuntime(eimpl).eval->syncEnvRemovalsToFrame(env);
+    runtime(eimpl).eval->syncEnvRemovalsToFrame(env);
     outs[0] = Value();
 }
 
@@ -497,4 +497,4 @@ void registerWorkspaceRuntime(Engine &engine)
     engine.registerFunction("clearvars", &rt_clearvars);
 }
 
-} // namespace numkit::lang
+} // namespace numkit::m_lang::lang

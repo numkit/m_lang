@@ -14,12 +14,15 @@
 #include <numkit/m_lang/fusion_rule.hpp>
 
 namespace numkit {
+class Value;
+} // namespace numkit
+
+namespace numkit::m_lang {
+
+struct UserFunction;
 
 struct ASTNode;
 struct BytecodeChunk;
-struct UserFunction;
-class Value;
-
 class CompileScopeView
 {
 public:
@@ -101,4 +104,4 @@ private:
     keel::i32 savedDepth_;
 };
 
-} // namespace numkit
+} // namespace numkit::m_lang

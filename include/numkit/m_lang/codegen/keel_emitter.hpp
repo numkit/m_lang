@@ -1,5 +1,5 @@
 #pragma once
-// numkit/codegen/keel_emitter.hpp
+// include/numkit/m_lang/codegen/keel_emitter.hpp
 //
 // Pure-keel C++20 emitter over Typed Lowering IR (`IrModule`).
 // Supports all 4 unified targets: PureKeel, SdkExecutable, Plugin (ABI v3),
@@ -9,10 +9,10 @@
 
 #include <keel/string.h>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 struct KeelEmitOptions {
-    LowerMode    mode = LowerMode::SdkExecutable;
+    numkit::codegen::LowerMode    mode = numkit::codegen::LowerMode::SdkExecutable;
     keel::String exportName;
     keel::String pluginNamespace;
     bool         emitMain = true;
@@ -52,4 +52,4 @@ struct KeelEmitResult {
 [[nodiscard]] KeelEmitResult emitKeelCpp(const IrModule &mod,
                                          const KeelEmitOptions &opts = {});
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

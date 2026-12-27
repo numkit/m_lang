@@ -22,7 +22,7 @@
 #include <numkit/value/struct_ops.hpp>
 #include <numkit/value/value.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 struct CallFrame
 {
@@ -272,4 +272,4 @@ private:
     keel::Array<keel::UniquePtr<VmFiber>> pool_;
 };
 
-} // namespace numkit
+} // namespace numkit::m_lang

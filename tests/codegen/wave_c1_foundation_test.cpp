@@ -1,4 +1,4 @@
-// codegen/tests/wave_c1_foundation_test.cpp — Wave C1 foundation verification tests.
+// tests/codegen/wave_c1_foundation_test.cpp — Wave C1 foundation verification tests.
 
 #include <gtest/gtest.h>
 
@@ -15,18 +15,18 @@
 
 namespace {
 
-using namespace numkit::codegen;
+using namespace numkit::m_lang::codegen;
 
 TEST(WaveC1, RtKeelTensorAndGuards)
 {
-    auto z = rt::Tensor<keel::f64>::zeros(2u, 3u);
+    auto z = numkit::codegen::rt::Tensor<keel::f64>::zeros(2u, 3u);
     EXPECT_EQ(z.rows(), 2u);
     EXPECT_EQ(z.cols(), 3u);
     EXPECT_EQ(z.numel(), 6u);
     EXPECT_DOUBLE_EQ(z.at2(1.0, 1.0), 0.0);
 
     const keel::f64 vals[6] = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0};
-    auto m = rt::Tensor<keel::f64>::fromRowMajor(2u, 3u, keel::ArrayRef<keel::f64>(vals, 6u));
+    auto m = numkit::codegen::rt::Tensor<keel::f64>::fromRowMajor(2u, 3u, keel::ArrayRef<keel::f64>(vals, 6u));
     // Column-major check: (row 1, col 2) = 2, (row 2, col 1) = 4
     EXPECT_DOUBLE_EQ(m.at2(1.0, 2.0), 2.0);
     EXPECT_DOUBLE_EQ(m.at2(2.0, 1.0), 4.0);
@@ -38,30 +38,30 @@ TEST(WaveC1, RtKeelTensorAndGuards)
     EXPECT_DOUBLE_EQ(m.at2(3.0, 4.0), 42.0);
     EXPECT_DOUBLE_EQ(m.at2(2.0, 3.0), 6.0);
 
-    auto v = rt::linspace(0.0, 10.0, 5u);
+    auto v = numkit::codegen::rt::linspace(0.0, 10.0, 5u);
     ASSERT_EQ(v.numel(), 5u);
     EXPECT_DOUBLE_EQ(v.at1(1.0), 0.0);
     EXPECT_DOUBLE_EQ(v.at1(3.0), 5.0);
     EXPECT_DOUBLE_EQ(v.at1(5.0), 10.0);
 
-    auto c = rt::colonStep(1.0, 0.5, 2.5);
+    auto c = numkit::codegen::rt::colonStep(1.0, 0.5, 2.5);
     ASSERT_EQ(c.numel(), 4u);
     EXPECT_DOUBLE_EQ(c.at1(4.0), 2.5);
 
-    auto g = rt::Tensor<keel::f64>::rowVec(keel::ArrayRef<keel::f64>(vals, 2u));
+    auto g = numkit::codegen::rt::Tensor<keel::f64>::rowVec(keel::ArrayRef<keel::f64>(vals, 2u));
     g.setGrow1(5.0, 99.0);
     EXPECT_EQ(g.numel(), 5u);
     EXPECT_DOUBLE_EQ(g.at1(5.0), 99.0);
 
-    EXPECT_EQ(rt::toDim(4.0), 4u);
-    EXPECT_EQ(rt::toDim(-2.0), 0u);
-    EXPECT_THROW(rt::toDim(1.5), keel::Exception);
-    EXPECT_THROW(rt::checkIdx1(0.0, 5u), keel::Exception);
-    EXPECT_THROW(rt::checkIdx1(6.0, 5u), keel::Exception);
-    EXPECT_THROW(rt::checkIdx1(1.5, 5u), keel::Exception);
-    EXPECT_EQ(rt::checkIdx1Int(3, 5u), 2u);
-    EXPECT_THROW(rt::checkIdx1Int(0, 5u), keel::Exception);
-    EXPECT_THROW(rt::checkIdx1Int(6, 5u), keel::Exception);
+    EXPECT_EQ(numkit::codegen::rt::toDim(4.0), 4u);
+    EXPECT_EQ(numkit::codegen::rt::toDim(-2.0), 0u);
+    EXPECT_THROW(numkit::codegen::rt::toDim(1.5), keel::Exception);
+    EXPECT_THROW(numkit::codegen::rt::checkIdx1(0.0, 5u), keel::Exception);
+    EXPECT_THROW(numkit::codegen::rt::checkIdx1(6.0, 5u), keel::Exception);
+    EXPECT_THROW(numkit::codegen::rt::checkIdx1(1.5, 5u), keel::Exception);
+    EXPECT_EQ(numkit::codegen::rt::checkIdx1Int(3, 5u), 2u);
+    EXPECT_THROW(numkit::codegen::rt::checkIdx1Int(0, 5u), keel::Exception);
+    EXPECT_THROW(numkit::codegen::rt::checkIdx1Int(6, 5u), keel::Exception);
 }
 
 TEST(WaveC1, ValidateGeneratedKeelGuidelines)
@@ -76,19 +76,19 @@ TEST(WaveC1, ValidateGeneratedKeelGuidelines)
         "    keel::discard(msg);\n"
         "    return x > 0.0 ? 0 : 1;\n"
         "}\n";
-    EXPECT_TRUE(aot::validateGeneratedKeelGuidelines(clean).empty());
+    EXPECT_TRUE(numkit::codegen::aot::validateGeneratedKeelGuidelines(clean).empty());
 
-    EXPECT_FALSE(aot::validateGeneratedKeelGuidelines("#include <vector>\n").empty());
-    EXPECT_FALSE(aot::validateGeneratedKeelGuidelines("std::string s;\n").empty());
-    EXPECT_FALSE(aot::validateGeneratedKeelGuidelines("double x = 1.0;\n").empty());
-    EXPECT_FALSE(aot::validateGeneratedKeelGuidelines("int x = 1;\n").empty());
-    EXPECT_FALSE(aot::validateGeneratedKeelGuidelines("size_t n = 0;\n").empty());
-    EXPECT_FALSE(aot::validateGeneratedKeelGuidelines("auto f() { (void)1; }\n").empty());
+    EXPECT_FALSE(numkit::codegen::aot::validateGeneratedKeelGuidelines("#include <vector>\n").empty());
+    EXPECT_FALSE(numkit::codegen::aot::validateGeneratedKeelGuidelines("std::string s;\n").empty());
+    EXPECT_FALSE(numkit::codegen::aot::validateGeneratedKeelGuidelines("double x = 1.0;\n").empty());
+    EXPECT_FALSE(numkit::codegen::aot::validateGeneratedKeelGuidelines("int x = 1;\n").empty());
+    EXPECT_FALSE(numkit::codegen::aot::validateGeneratedKeelGuidelines("size_t n = 0;\n").empty());
+    EXPECT_FALSE(numkit::codegen::aot::validateGeneratedKeelGuidelines("auto f() { (void)1; }\n").empty());
 }
 
 TEST(WaveC1, AotPureKeelProfileEndToEnd)
 {
-    if (!aot::available()) GTEST_SKIP() << "no external C++ compiler configured";
+    if (!numkit::codegen::aot::available()) GTEST_SKIP() << "no external C++ compiler configured";
 
     const keel::StringRef src =
         "#include <numkit/codegen/rt_keel.hpp>\n"
@@ -100,25 +100,25 @@ TEST(WaveC1, AotPureKeelProfileEndToEnd)
         "    numkit::codegen::rt::disp(acc);\n"
         "    return 0;\n"
         "}\n";
-    EXPECT_TRUE(aot::validateGeneratedKeelGuidelines(src).empty());
+    EXPECT_TRUE(numkit::codegen::aot::validateGeneratedKeelGuidelines(src).empty());
 
-    auto opts = aot::defaultKeelCompileOptions();
+    auto opts = numkit::codegen::aot::defaultKeelCompileOptions();
     ASSERT_FALSE(opts.includeDirs.empty());
 
     const auto tmp = keel::fs_temp_dir();
     ASSERT_TRUE(tmp.is_ok());
     const keel::String exe = keel::path_join(*tmp, "numkit_wave_c1_pure_keel");
-    const auto cr = aot::compileToExecutable(src, exe, opts);
+    const auto cr = numkit::codegen::aot::compileToExecutable(src, exe, opts);
     ASSERT_TRUE(cr.ok()) << cr.log.c_str() << "\nCMD: " << cr.command.c_str();
 
-    const auto rr = aot::runExecutable(exe);
+    const auto rr = numkit::codegen::aot::runExecutable(exe);
     EXPECT_EQ(rr.exitCode, 0) << rr.log.c_str();
     EXPECT_NE(rr.log.find("20"), keel::kInvalidIndex) << rr.log.c_str();
 }
 
 TEST(WaveC1, AotSdkHybridProfileEndToEnd)
 {
-    if (!aot::available()) GTEST_SKIP() << "no external C++ compiler configured";
+    if (!numkit::codegen::aot::available()) GTEST_SKIP() << "no external C++ compiler configured";
 
     const keel::StringRef src =
         "#include <numkit/m_lang/codegen/rt_sdk.hpp>\n"
@@ -127,7 +127,8 @@ TEST(WaveC1, AotSdkHybridProfileEndToEnd)
         "int main() {\n"
         "    try {\n"
         "        namespace rt = numkit::codegen::rt;\n"
-        "        rt::SdkSession sdk;\n"
+        "        namespace m_rt = numkit::m_lang::codegen::rt;\n"
+        "        m_rt::SdkSession sdk;\n"
         "        auto v = rt::linspace(1.0, 4.0, 4u);\n"
         "        auto s = sdk.eval(\"a = [1 2 3 4]; a(1)+a(2)+a(3)+a(4)\");\n"
         "        auto st = rt::makeEmptyStruct();\n"
@@ -139,19 +140,19 @@ TEST(WaveC1, AotSdkHybridProfileEndToEnd)
         "        return 2;\n"
         "    }\n"
         "}\n";
-    EXPECT_TRUE(aot::validateGeneratedKeelGuidelines(src).empty());
+    EXPECT_TRUE(numkit::codegen::aot::validateGeneratedKeelGuidelines(src).empty());
 
-    auto opts = aot::defaultSdkCompileOptions();
+    auto opts = numkit::codegen::aot::defaultSdkCompileOptions();
     ASSERT_FALSE(opts.includeDirs.empty());
     ASSERT_FALSE(opts.linkLibs.empty());
 
     const auto tmp = keel::fs_temp_dir();
     ASSERT_TRUE(tmp.is_ok());
     const keel::String exe = keel::path_join(*tmp, "numkit_wave_c1_sdk_hybrid");
-    const auto cr = aot::compileToExecutable(src, exe, opts);
+    const auto cr = numkit::codegen::aot::compileToExecutable(src, exe, opts);
     ASSERT_TRUE(cr.ok()) << cr.log.c_str() << "\nCMD: " << cr.command.c_str();
 
-    const auto rr = aot::runExecutable(exe);
+    const auto rr = numkit::codegen::aot::runExecutable(exe);
     EXPECT_EQ(rr.exitCode, 0) << rr.log.c_str();
     EXPECT_NE(rr.log.find("10"), keel::kInvalidIndex) << rr.log.c_str();
 }

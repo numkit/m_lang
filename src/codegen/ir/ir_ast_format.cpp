@@ -1,11 +1,11 @@
-// codegen/src/ir/ir_ast_format.cpp — AST expression -> source reconstruction & free-var scan.
+// src/codegen/ir/ir_ast_format.cpp — AST expression -> source reconstruction & free-var scan.
 
 #include "ir_internal.hpp"
 
 #include <keel/format.h>
 #include <keel/math.h>
 
-namespace numkit::codegen::ir_detail {
+namespace numkit::m_lang::codegen::ir_detail {
 
 namespace {
 
@@ -201,4 +201,4 @@ void collectFreeVarsInAst(const ASTNode &node,
     collectVarsRec(node, scopeVars, boundParams, outVars);
 }
 
-} // namespace numkit::codegen::ir_detail
+} // namespace numkit::m_lang::codegen::ir_detail

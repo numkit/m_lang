@@ -24,7 +24,7 @@
 #include "vm/kernels.hpp"
 #include "vm/tiled_internal.hpp"
 
-namespace numkit::vm_kernels {
+namespace numkit::m_lang::vm_kernels {
 
 namespace {
 
@@ -595,4 +595,4 @@ bool tryTiledSliceLoop(VmHost &host, const BytecodeChunk &chunk,
     return true;
 }
 
-} // namespace numkit::vm_kernels
+} // namespace numkit::m_lang::vm_kernels

@@ -1,4 +1,4 @@
-// src/core/engine/script_batcher.hpp
+// src/runtime/script_batcher.hpp
 //
 // Top-level script batch scheduler for `Engine::eval` (VM backend).
 //
@@ -15,9 +15,12 @@
 #include <numkit/value/value.hpp>
 
 namespace numkit {
+class Engine;
+} // namespace numkit
+
+namespace numkit::m_lang {
 
 struct ASTNode;
-class Engine;
 
 Value executeBatchedTopLevelBlock(Engine &eng,
                                   ASTNode &block,
@@ -25,4 +28,4 @@ Value executeBatchedTopLevelBlock(Engine &eng,
                                   bool allowBatching,
                                   bool *outReturnedEarly = nullptr);
 
-} // namespace numkit
+} // namespace numkit::m_lang

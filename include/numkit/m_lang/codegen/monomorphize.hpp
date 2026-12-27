@@ -1,4 +1,4 @@
-// codegen/include/numkit/codegen/monomorphize.hpp
+// include/numkit/m_lang/codegen/monomorphize.hpp
 //
 // Interprocedural inference (build plan §12, brick 1): the monomorphizing
 // engine shared by user-function calls AND class methods — `f(args)` and
@@ -23,7 +23,7 @@
 #include <numkit/m_lang/codegen/inference.hpp>
 #include <numkit/m_lang/codegen/transfer.hpp>
 
-#include <numkit/m_lang/m_ast.hpp>
+#include <numkit/m_lang/ast.hpp>
 
 #include <keel/array.h>
 #include <keel/core.h>
@@ -31,7 +31,7 @@
 #include <keel/ref.h>
 #include <keel/string.h>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 // Name -> FUNCTION_DEF node, collected from one or more parsed programs.
 // The nodes are borrowed (owned by the caller's AST, which must outlive
@@ -97,4 +97,4 @@ void registerClassConstructors(TransferRegistry &reg, const ClassRegistry &class
 // same-named builtins.
 void registerUserFunctions(TransferRegistry &reg, const FunctionTable &table);
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

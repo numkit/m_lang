@@ -1,4 +1,4 @@
-// codegen/tests/indexing_test.cpp
+// tests/codegen/indexing_test.cpp
 //
 // Unit tests for the index module's DECISION logic (planIndexRead/Write).
 // No emitter or compiler involved — we feed inferred abstract values and
@@ -11,7 +11,7 @@
 #include <gtest/gtest.h>
 
 using numkit::ValueType;
-using namespace numkit::codegen;
+using namespace numkit::m_lang::codegen;
 
 namespace {
 AbstractValue arr(ValueType dt, std::size_t r, std::size_t c)

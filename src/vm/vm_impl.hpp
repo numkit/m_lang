@@ -11,7 +11,7 @@
 #include "vm/vm.hpp"
 #include "vm/vm_host.hpp"
 
-namespace numkit {
+namespace numkit::m_lang {
 
 struct VM::PausedState
 {
@@ -94,4 +94,4 @@ struct VmImpl
     bool dispatchTryCatch(keel::StringRef msg, keel::StringRef identifier);
 };
 
-} // namespace numkit
+} // namespace numkit::m_lang

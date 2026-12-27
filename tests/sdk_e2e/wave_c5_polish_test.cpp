@@ -1,4 +1,4 @@
-// tests/wave_c5_polish_test.cpp — tests for Wave C5 reference polish:
+// tests/sdk_e2e/wave_c5_polish_test.cpp — tests for Wave C5 reference polish:
 // BLAS/LAPACK, complex .^ & vmath, pure-keel 2D slices & Laplacian stencil,
 // optional-arg nargin < N monomorphization, mfilename folding, zero-copy
 // COW unboxTensorView, and SdkSession tiered JIT.
@@ -22,7 +22,7 @@
 namespace {
 
 using namespace numkit;
-using namespace numkit::codegen;
+using namespace numkit::m_lang::codegen;
 using JitCallFn = bool (*)(const Value *, keel::usize, keel::usize, Value *, keel::Allocator *);
 
 keel::String makeScratchDir(keel::StringRef tag)
@@ -49,19 +49,19 @@ bool runPureKeelPlugin(keel::StringRef src, keel::StringRef entry,
                        bool *outRequiresSdk = nullptr)
 {
     driver::BuildOptions opts;
-    opts.mode       = LowerMode::JitKernel;
+    opts.mode       = numkit::codegen::LowerMode::JitKernel;
     opts.exportName = keel::String::from(entry);
     opts.paramTypes = driver::parseTypeSpec(typeSpec);
     const KeelEmitResult em = driver::transpileSource(src, opts, keel::format("{}.m", entry));
     if (outRequiresSdk) *outRequiresSdk = em.requiresSdk;
-    const keel::String gdiag = aot::validateGeneratedKeelGuidelines(em.cppSource);
+    const keel::String gdiag = numkit::codegen::aot::validateGeneratedKeelGuidelines(em.cppSource);
     EXPECT_TRUE(gdiag.empty()) << gdiag.c_str();
     if (!gdiag.empty()) return false;
 
     const keel::String dir = makeScratchDir(tag);
     const keel::String libPath = keel::path_join(dir, keel::format("{}{}", entry, libExt()));
-    const auto cr = aot::compileToSharedLibrary(
-        em.cppSource, libPath, aot::defaultPluginCompileOptions(em.requiresSdk));
+    const auto cr = numkit::codegen::aot::compileToSharedLibrary(
+        em.cppSource, libPath, numkit::codegen::aot::defaultPluginCompileOptions(em.requiresSdk));
     EXPECT_TRUE(cr.ok()) << cr.log.c_str();
     if (!cr.ok()) return false;
 
@@ -86,13 +86,13 @@ TEST(WaveC5Polish, ZeroCopyTensorViewAndCowSafety)
     keel::f64 *raw = v.dataMut<keel::f64>();
     for (keel::usize i = 0u; i < 6u; ++i) raw[i] = keel::as<keel::f64>(i + 1u);
 
-    rt::Tensor<keel::f64> t1 = rt::unboxTensorView<keel::f64>(v);
+    numkit::codegen::rt::Tensor<keel::f64> t1 = numkit::codegen::rt::unboxTensorView<keel::f64>(v);
     EXPECT_EQ(t1.raw(), v.data<keel::f64>());
     EXPECT_TRUE(t1.isBorrowed());
     EXPECT_EQ(t1.rows(), 2u);
     EXPECT_EQ(t1.cols(), 3u);
 
-    rt::Tensor<keel::f64> t2 = t1;
+    numkit::codegen::rt::Tensor<keel::f64> t2 = t1;
     EXPECT_EQ(t2.raw(), v.data<keel::f64>());
     EXPECT_TRUE(t2.isBorrowed());
 
@@ -103,8 +103,8 @@ TEST(WaveC5Polish, ZeroCopyTensorViewAndCowSafety)
     EXPECT_DOUBLE_EQ(v.data<keel::f64>()[0u], 1.0);
 
     // O(1) COW on owned Tensor copies + MatRef interoperability.
-    rt::Tensor<keel::f64> ownedA = rt::Tensor<keel::f64>::fill(2u, 3u, 4.0);
-    rt::Tensor<keel::f64> ownedB = ownedA;
+    numkit::codegen::rt::Tensor<keel::f64> ownedA = numkit::codegen::rt::Tensor<keel::f64>::fill(2u, 3u, 4.0);
+    numkit::codegen::rt::Tensor<keel::f64> ownedB = ownedA;
     EXPECT_EQ(ownedA.raw(), ownedB.raw());
     EXPECT_EQ(ownedA.useCount(), 2u);
     const keel::MatRef<keel::f64> mref = ownedA.matRef();
@@ -118,9 +118,9 @@ TEST(WaveC5Polish, ZeroCopyTensorViewAndCowSafety)
     EXPECT_DOUBLE_EQ(ownedB.at1(1.0), 11.0);
 
     // 2D slice mutation also triggers COW without touching borrowed Value buffer.
-    rt::Tensor<keel::f64> t3 = t1;
-    const rt::Tensor<keel::f64> row = rt::Tensor<keel::f64>::fill(1u, 3u, 7.0);
-    rt::setSlice2(t3, 2.0, rt::AllTag{}, row);
+    numkit::codegen::rt::Tensor<keel::f64> t3 = t1;
+    const numkit::codegen::rt::Tensor<keel::f64> row = numkit::codegen::rt::Tensor<keel::f64>::fill(1u, 3u, 7.0);
+    numkit::codegen::rt::setSlice2(t3, 2.0, numkit::codegen::rt::AllTag{}, row);
     EXPECT_NE(t3.raw(), v.data<keel::f64>());
     EXPECT_DOUBLE_EQ(t3.at2(2.0, 1.0), 7.0);
     EXPECT_DOUBLE_EQ(t1.at2(2.0, 1.0), 2.0);
@@ -128,18 +128,18 @@ TEST(WaveC5Polish, ZeroCopyTensorViewAndCowSafety)
 
     // Tensor::borrow rejects mismatched shape/length and null pointer with non-zero length.
     const keel::usize badShape[2] = {2u, 4u};
-    EXPECT_THROW(keel::discard(rt::Tensor<keel::f64>::borrow(
+    EXPECT_THROW(keel::discard(numkit::codegen::rt::Tensor<keel::f64>::borrow(
                      v.data<keel::f64>(), 6u, keel::ArrayRef<keel::usize>(badShape, 2u))),
                  keel::Exception);
     const keel::usize okShape[2] = {2u, 3u};
-    EXPECT_THROW(keel::discard(rt::Tensor<keel::f64>::borrow(
+    EXPECT_THROW(keel::discard(numkit::codegen::rt::Tensor<keel::f64>::borrow(
                      nullptr, 6u, keel::ArrayRef<keel::usize>(okShape, 2u))),
                  keel::Exception);
 }
 
 TEST(WaveC5Polish, BlasGemmAndLapackSolvePureKeel)
 {
-    if (!aot::available()) GTEST_SKIP() << "no AOT compiler configured";
+    if (!numkit::codegen::aot::available()) GTEST_SKIP() << "no AOT compiler configured";
 
     constexpr keel::StringRef kSrc =
         "function y = solve_demo(A, b, B)\n"
@@ -180,7 +180,7 @@ TEST(WaveC5Polish, BlasGemmAndLapackSolvePureKeel)
 
 TEST(WaveC5Polish, ComplexPowerAndVmathPureKeel)
 {
-    if (!aot::available()) GTEST_SKIP() << "no AOT compiler configured";
+    if (!numkit::codegen::aot::available()) GTEST_SKIP() << "no AOT compiler configured";
 
     constexpr keel::StringRef kSrc =
         "function y = cpx_kernel(z, w, x)\n"
@@ -217,7 +217,7 @@ TEST(WaveC5Polish, ComplexPowerAndVmathPureKeel)
 
 TEST(WaveC5Polish, Native2DSlicesAndLaplacianStencilPureKeel)
 {
-    if (!aot::available()) GTEST_SKIP() << "no AOT compiler configured";
+    if (!numkit::codegen::aot::available()) GTEST_SKIP() << "no AOT compiler configured";
 
     constexpr keel::StringRef kSrc =
         "function y = stencil2d(U)\n"
@@ -280,7 +280,7 @@ TEST(WaveC5Polish, OptionalArgMonomorphizationAndMfilename)
     ProjectGraph pg = buildProjectGraphFromFile(entryPath);
     const InferredType ptypes[1] = {InferredType::scalar(ValueType::DOUBLE)};
     const IrModule ir = lowerProjectToIr(pg, keel::ArrayRef<InferredType>(ptypes, 1u),
-                                         LowerMode::PureKeel);
+                                         numkit::codegen::LowerMode::PureKeel);
     EXPECT_FALSE(ir.requiresSdk);
     // entry + 3 distinct specializations (1-arg, 2-arg, 3-arg).
     EXPECT_EQ(ir.functions.size(), 4u);
@@ -299,10 +299,10 @@ TEST(WaveC5Polish, OptionalArgMonomorphizationAndMfilename)
         "  p = mf_helper();\n"
         "end\n").is_ok());
     ProjectGraph pgMf = buildProjectGraphFromFile(mfEntry);
-    const IrModule irMf = lowerProjectToIr(pgMf, {}, LowerMode::PureKeel);
+    const IrModule irMf = lowerProjectToIr(pgMf, {}, numkit::codegen::LowerMode::PureKeel);
     EXPECT_FALSE(irMf.requiresSdk);
     KeelEmitOptions eopts;
-    eopts.mode       = LowerMode::PureKeel;
+    eopts.mode       = numkit::codegen::LowerMode::PureKeel;
     eopts.exportName = keel::String::from("mf_entry");
     eopts.emitMain   = false;
     const KeelEmitResult emMf = emitKeelCpp(irMf, eopts);
@@ -311,9 +311,9 @@ TEST(WaveC5Polish, OptionalArgMonomorphizationAndMfilename)
 
 TEST(WaveC5Polish, SdkSessionEnableJitAcceleratesHandles)
 {
-    if (!aot::available()) GTEST_SKIP() << "no AOT compiler configured";
+    if (!numkit::codegen::aot::available()) GTEST_SKIP() << "no AOT compiler configured";
 
-    rt::SdkSession sdk;
+    numkit::m_lang::codegen::rt::SdkSession sdk;
     sdk.enableJit(1u, /*enableBridge=*/false);
     sdk.registerEmbeddedM(
         "function y = jit_hdl_fn(x)\n"
@@ -330,7 +330,7 @@ TEST(WaveC5Polish, SdkSessionEnableJitAcceleratesHandles)
 
 TEST(WaveC5Polish, LoopHoistingBoundsCheckAndGrowthParity)
 {
-    if (!aot::available()) GTEST_SKIP() << "no AOT compiler configured";
+    if (!numkit::codegen::aot::available()) GTEST_SKIP() << "no AOT compiler configured";
 
     constexpr keel::StringRef kSrc =
         "function s = hoist_loop(x, n)\n"
@@ -345,7 +345,7 @@ TEST(WaveC5Polish, LoopHoistingBoundsCheckAndGrowthParity)
         "end\n";
 
     driver::BuildOptions opts;
-    opts.mode       = LowerMode::JitKernel;
+    opts.mode       = numkit::codegen::LowerMode::JitKernel;
     opts.exportName = keel::String::from("hoist_loop");
     opts.paramTypes = driver::parseTypeSpec("double[], double");
     const KeelEmitResult em = driver::transpileSource(kSrc, opts, "hoist_loop.m");
@@ -455,19 +455,19 @@ TEST(WaveC5Polish, LoopHoistingBoundsCheckAndGrowthParity)
         "  end\n"
         "end\n";
     driver::BuildOptions uopts;
-    uopts.mode       = LowerMode::PureKeel;
+    uopts.mode       = numkit::codegen::LowerMode::PureKeel;
     uopts.exportName = keel::String::from("dead_zero_fill");
     uopts.paramTypes = driver::parseTypeSpec("double[]");
     const KeelEmitResult emU = driver::transpileSource(kUninitSrc, uopts, "dead_zero_fill.m");
     EXPECT_FALSE(emU.requiresSdk);
     EXPECT_NE(emU.cppSource.find("rt::uninit2"), keel::kInvalidIndex);
     EXPECT_NE(emU.cppSource.find("__restrict"), keel::kInvalidIndex);
-    EXPECT_TRUE(aot::validateGeneratedKeelGuidelines(emU.cppSource).empty());
+    EXPECT_TRUE(numkit::codegen::aot::validateGeneratedKeelGuidelines(emU.cppSource).empty());
 }
 
 TEST(WaveC5Polish, OrthogonalVmathLogAtan2ModAnglePureKeel)
 {
-    if (!aot::available()) GTEST_SKIP() << "no AOT compiler configured";
+    if (!numkit::codegen::aot::available()) GTEST_SKIP() << "no AOT compiler configured";
 
     constexpr keel::StringRef kSrc =
         "function y = vmath_orth(z, x, w)\n"
@@ -505,24 +505,24 @@ TEST(WaveC5Polish, OrthogonalVmathLogAtan2ModAnglePureKeel)
 
 TEST(WaveC5Polish, HermeticInstalledSdkPrefixCheck)
 {
-    if (!aot::available()) GTEST_SKIP() << "no AOT compiler configured";
+    if (!numkit::codegen::aot::available()) GTEST_SKIP() << "no AOT compiler configured";
 
     const keel::String src = keel::String::from(
         "function y = sdk_smoke(x)\n"
         "  y = sum(hypot(x, 3.0));\n"
         "end\n");
     driver::BuildOptions opts;
-    opts.mode       = LowerMode::PureKeel;
+    opts.mode       = numkit::codegen::LowerMode::PureKeel;
     opts.exportName = keel::String::from("sdk_smoke");
     opts.paramTypes = driver::parseTypeSpec("double[]");
     const KeelEmitResult em = driver::transpileSource(src, opts, "sdk_smoke.m");
     EXPECT_FALSE(em.requiresSdk);
-    EXPECT_TRUE(aot::validateGeneratedKeelGuidelines(em.cppSource).empty());
+    EXPECT_TRUE(numkit::codegen::aot::validateGeneratedKeelGuidelines(em.cppSource).empty());
     EXPECT_NE(em.cppSource.find("rt::fn_hypot"), keel::kInvalidIndex);
 
     // Direct pure-keel runtime check: zerosNd must zero-initialize all elements.
     const keel::usize zShape[3] = {2u, 3u, 4u};
-    const rt::Tensor<keel::f64> z = rt::zerosNd<keel::f64>(keel::ArrayRef<keel::usize>(zShape, 3u));
+    const numkit::codegen::rt::Tensor<keel::f64> z = numkit::codegen::rt::zerosNd<keel::f64>(keel::ArrayRef<keel::usize>(zShape, 3u));
     ASSERT_EQ(z.numel(), 24u);
     for (keel::usize i = 0u; i < z.numel(); ++i)
         EXPECT_DOUBLE_EQ(z.raw()[i], 0.0);
@@ -542,7 +542,7 @@ TEST(WaveC5Polish, HermeticInstalledSdkPrefixCheck)
 
 TEST(WaveC5Polish, RtKeelDelegatesToVmathAndLinalgParity)
 {
-    if (!aot::available()) GTEST_SKIP() << "no AOT compiler configured";
+    if (!numkit::codegen::aot::available()) GTEST_SKIP() << "no AOT compiler configured";
 
     constexpr keel::StringRef kSrc =
         "function s = vmath_deleg_parity(A, xNan, z, w, v)\n"
@@ -597,24 +597,24 @@ TEST(WaveC5Polish, RtKeelDelegatesToVmathAndLinalgParity)
     // Direct 3-D broadcasting check on rt::Tensor<f64>.
     const keel::usize s3a[3] = {2u, 1u, 3u};
     const keel::usize s3b[3] = {1u, 2u, 1u};
-    rt::Tensor<keel::f64> t3a = rt::Tensor<keel::f64>::fill(2u, 3u, 2.0);
+    numkit::codegen::rt::Tensor<keel::f64> t3a = numkit::codegen::rt::Tensor<keel::f64>::fill(2u, 3u, 2.0);
     t3a.dims.clear(); for (keel::usize d : s3a) t3a.dims.push_back(d);
-    rt::Tensor<keel::f64> t3b = rt::Tensor<keel::f64>::fill(1u, 2u, 5.0);
+    numkit::codegen::rt::Tensor<keel::f64> t3b = numkit::codegen::rt::Tensor<keel::f64>::fill(1u, 2u, 5.0);
     t3b.dims.clear(); for (keel::usize d : s3b) t3b.dims.push_back(d);
-    const rt::Tensor<keel::f64> t3sum = rt::add(t3a, t3b);
+    const numkit::codegen::rt::Tensor<keel::f64> t3sum = numkit::codegen::rt::add(t3a, t3b);
     EXPECT_EQ(t3sum.ndim(), 3u);
     EXPECT_EQ(t3sum.dim(0u), 2u);
     EXPECT_EQ(t3sum.dim(1u), 2u);
     EXPECT_EQ(t3sum.dim(2u), 3u);
-    EXPECT_DOUBLE_EQ(rt::fn_sum_all(t3sum), 84.0);
+    EXPECT_DOUBLE_EQ(numkit::codegen::rt::fn_sum_all(t3sum), 84.0);
 
     // Complex scalar isnan/isinf/isfinite check (IEEE-754).
-    const rt::c128 zInf(1.0, keel::Limits<keel::f64>::infinity());
-    const rt::c128 zNan(keel::Limits<keel::f64>::quiet_nan(), 0.0);
-    EXPECT_TRUE(rt::fn_isnan(zNan));
-    EXPECT_FALSE(rt::fn_isfinite(zNan));
-    EXPECT_TRUE(rt::fn_isinf(zInf));
-    EXPECT_FALSE(rt::fn_isfinite(zInf));
+    const numkit::codegen::rt::c128 zInf(1.0, keel::Limits<keel::f64>::infinity());
+    const numkit::codegen::rt::c128 zNan(keel::Limits<keel::f64>::quiet_nan(), 0.0);
+    EXPECT_TRUE(numkit::codegen::rt::fn_isnan(zNan));
+    EXPECT_FALSE(numkit::codegen::rt::fn_isfinite(zNan));
+    EXPECT_TRUE(numkit::codegen::rt::fn_isinf(zInf));
+    EXPECT_FALSE(numkit::codegen::rt::fn_isfinite(zInf));
 
     auto eng = makeStandardEngine();
     eng->eval(kSrc, true);
@@ -637,9 +637,9 @@ TEST(WaveC5Polish, RtKeelDelegatesToVmathAndLinalgParity)
 
     // 3-D diff along dim 3 must not write out of bounds after trimTrailingOnes.
     const keel::usize d3Shape[3] = {2u, 2u, 3u};
-    rt::Tensor<keel::f64> t3d = rt::Tensor<keel::f64>::uninitNd(keel::ArrayRef<keel::usize>(d3Shape, 3u));
+    numkit::codegen::rt::Tensor<keel::f64> t3d = numkit::codegen::rt::Tensor<keel::f64>::uninitNd(keel::ArrayRef<keel::usize>(d3Shape, 3u));
     for (keel::usize i = 0u; i < 12u; ++i) t3d.rawMut()[i] = keel::as<keel::f64>(i * i);
-    const rt::Tensor<keel::f64> df3 = rt::fn_diff(t3d, 1.0, 3.0);
+    const numkit::codegen::rt::Tensor<keel::f64> df3 = numkit::codegen::rt::fn_diff(t3d, 1.0, 3.0);
     EXPECT_EQ(df3.ndim(), 3u);
     EXPECT_EQ(df3.dim(0u), 2u);
     EXPECT_EQ(df3.dim(1u), 2u);
@@ -647,23 +647,23 @@ TEST(WaveC5Polish, RtKeelDelegatesToVmathAndLinalgParity)
     EXPECT_DOUBLE_EQ(df3.raw()[0u], 16.0);
 
     // 3-D integer isnan/isinf/isfinite preserve N-D shape; min(f32, f32) keeps f32.
-    const rt::Tensor<keel::i32> ti3 = rt::zerosNd<keel::i32>(keel::ArrayRef<keel::usize>(d3Shape, 3u));
-    EXPECT_EQ(rt::fn_isnan(ti3).ndim(), 3u);
-    EXPECT_EQ(rt::fn_isinf(ti3).ndim(), 3u);
-    const rt::Tensor<bool> fin3 = rt::fn_isfinite(ti3);
+    const numkit::codegen::rt::Tensor<keel::i32> ti3 = numkit::codegen::rt::zerosNd<keel::i32>(keel::ArrayRef<keel::usize>(d3Shape, 3u));
+    EXPECT_EQ(numkit::codegen::rt::fn_isnan(ti3).ndim(), 3u);
+    EXPECT_EQ(numkit::codegen::rt::fn_isinf(ti3).ndim(), 3u);
+    const numkit::codegen::rt::Tensor<bool> fin3 = numkit::codegen::rt::fn_isfinite(ti3);
     EXPECT_EQ(fin3.ndim(), 3u);
-    EXPECT_TRUE(rt::fn_all_all(fin3));
-    rt::Tensor<keel::f32> tf32 = rt::Tensor<keel::f32>::fill(1u, 3u, 1.25f);
+    EXPECT_TRUE(numkit::codegen::rt::fn_all_all(fin3));
+    numkit::codegen::rt::Tensor<keel::f32> tf32 = numkit::codegen::rt::Tensor<keel::f32>::fill(1u, 3u, 1.25f);
     tf32.rawMut()[1u] = 0.25f;
-    const rt::Tensor<keel::f32> m32 = rt::fn_min(tf32, 0.5f);
+    const numkit::codegen::rt::Tensor<keel::f32> m32 = numkit::codegen::rt::fn_min(tf32, 0.5f);
     EXPECT_FLOAT_EQ(m32.raw()[0u], 0.5f);
     EXPECT_FLOAT_EQ(m32.raw()[1u], 0.25f);
     // Complex disp compiles cleanly.
-    const auto dispCpx = &rt::disp<rt::c128>;
+    const auto dispCpx = &numkit::codegen::rt::disp<numkit::codegen::rt::c128>;
     EXPECT_NE(dispCpx, nullptr);
     // Pure-keel fn_norm rejects 2-D matrices rather than silently returning Frobenius norm.
-    const rt::Tensor<keel::f64> mat2x2 = rt::Tensor<keel::f64>::ones(2u, 2u);
-    EXPECT_THROW(keel::discard(rt::fn_norm(mat2x2)), keel::Exception);
+    const numkit::codegen::rt::Tensor<keel::f64> mat2x2 = numkit::codegen::rt::Tensor<keel::f64>::ones(2u, 2u);
+    EXPECT_THROW(keel::discard(numkit::codegen::rt::fn_norm(mat2x2)), keel::Exception);
 
     // First non-singleton axis reduction on runtime-dim 1 x 6 row, [~, si] = sort,
     // complex [zs, zi] = sort, [rmx, rmxi] = max(A, [], 2), and real norm(z).
@@ -702,7 +702,7 @@ TEST(WaveC5Polish, RtKeelDelegatesToVmathAndLinalgParity)
         "  s = r + c + p;\n"
         "end\n";
     driver::BuildOptions s3Opts;
-    s3Opts.mode       = LowerMode::SdkExecutable;
+    s3Opts.mode       = numkit::codegen::LowerMode::SdkExecutable;
     s3Opts.exportName = keel::String::from("size3_fallback");
     s3Opts.paramTypes = driver::parseTypeSpec("double[3,2]");
     const KeelEmitResult emS3 = driver::transpileSource(kSize3Src, s3Opts, "size3_fallback.m");

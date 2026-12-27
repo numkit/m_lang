@@ -2,7 +2,7 @@
 // On-demand .m-file loading, caching, classdef/script/function dispatch,
 // and file-private subfunction registration.
 #include <keel/array.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/core.h>
 #include <keel/exception.h>
 #include <keel/format.h>
@@ -14,8 +14,8 @@
 #include <keel/smart_ptr.h>
 #include <keel/string.h>
 #include <numkit/engine/engine.hpp>
-#include <numkit/m_lang/m_lexer.hpp>
-#include <numkit/m_lang/m_parser.hpp>
+#include <numkit/m_lang/lexer.hpp>
+#include <numkit/m_lang/parser.hpp>
 #include <numkit/value/error.hpp>
 #include "common/user_function.hpp"
 #include "compiler/compiler.hpp"
@@ -27,7 +27,7 @@
 #include "runtime/mfile_resolver.hpp"
 #include <numkit/engine/spi/session_context.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 static keel::usize findLastPathSep(keel::StringRef s) noexcept
 {
@@ -142,7 +142,7 @@ const UserFunction *MFileResolver::resolveMFile(keel::StringRef name)
                     : (st->mtime == ce->mtime);
                 const bool sameSize = (ce->fileSize < 0) || (st->size == ce->fileSize);
                 if (sameMtime && sameSize) {
-                    if (auto *uf = mRuntime(eng_).lookupUserFunctionLocal(name))
+                    if (auto *uf = runtime(eng_).lookupUserFunctionLocal(name))
                         return uf;
                     if (ce->hasExternal && eng_.funcs->hasDirectExternalFunction(name))
                         return nullptr;
@@ -153,7 +153,7 @@ const UserFunction *MFileResolver::resolveMFile(keel::StringRef name)
             if (hadExternal)
                 dropFileClassCtorExternal(name);
             state_.mFileCache.remove(name);
-            mRuntime(eng_).evictUserFunction(name);
+            runtime(eng_).evictUserFunction(name);
             eng_.bumpCallCacheEpoch();
         }
 
@@ -242,7 +242,7 @@ const UserFunction *MFileResolver::resolveMFile(keel::StringRef name)
                 // — the source node carries only the leaf. The ctor external and
                 // mFileCache_ key below already use the qualified `name`, so all
                 // three now agree (clear/rehash evict cleanly).
-                mRuntime(eng_).classes->registerClassDefFrom(classDef, name, rpFsName, scriptDir, rpPath);
+                runtime(eng_).classes->registerClassDefFrom(classDef, name, rpFsName, scriptDir, rpPath);
                 keel::String cn = keel::String::from(name);
                 eng_.funcs->registerDynamicFunction(name, [cn = keel::move(cn)](keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value> outs,
                                             CallContext &ctx) {
@@ -251,7 +251,7 @@ const UserFunction *MFileResolver::resolveMFile(keel::StringRef name)
                         auto msg = keel::format("classdef '{}' has no constructor", cn);
                         throw numkit::Error(msg.c_str());
                     }
-                    outs[0] = mRuntime(coreEngine(ctx)).classes->constructChecked(c, args, ctx);
+                    outs[0] = runtime(coreEngine(ctx)).classes->constructChecked(c, args, ctx);
                 });
                 MFileCacheEntry ce;
                 ce.fullPath = cachePath.clone();
@@ -382,20 +382,20 @@ const UserFunction *MFileResolver::resolveMFile(keel::StringRef name)
         auto srcArc = keel::make_arc<const keel::String>(keel::move(content));
         func.sourceCode = srcArc;
 
-        if (mRuntime(eng_).compiler) {
+        if (runtime(eng_).compiler) {
             try {
                 // Provenance rides along so anonymous functions compiled
                 // inside the body capture THIS file (their origin frame
                 // is not active yet at resolve-time compilation).
-                mRuntime(eng_).compiler->registerFunctionAs(name, funcDef, rpFsName,
+                runtime(eng_).compiler->registerFunctionAs(name, funcDef, rpFsName,
                                                   scriptDir, rpPath, fileSubfuncs, srcArc);
             } catch (const keel::Exception &) {
                 // Defer compile errors (e.g. bare 'end') until actual invocation.
             }
         }
-        mRuntime(eng_).userFuncs.put(keel::String::from(name), keel::make_arc<UserFunction>(keel::move(func)));
-        if (mRuntime(eng_).codeReg)
-            mRuntime(eng_).codeReg->stampOrigin(name, rpFsName, scriptDir, rpPath);
+        runtime(eng_).userFuncs.put(keel::String::from(name), keel::make_arc<UserFunction>(keel::move(func)));
+        if (runtime(eng_).codeReg)
+            runtime(eng_).codeReg->stampOrigin(name, rpFsName, scriptDir, rpPath);
 
         // Cache stat metadata for mtime-based invalidation.
         MFileCacheEntry e;
@@ -413,9 +413,9 @@ const UserFunction *MFileResolver::resolveMFile(keel::StringRef name)
         for (const ASTNode *sf : subFuncDefs) {
             const keel::String &ln = sf->strValue;
             const keel::String subKey = keel::format("{}>{}", name, ln);
-            if (mRuntime(eng_).compiler) {
+            if (runtime(eng_).compiler) {
                 try {
-                    mRuntime(eng_).compiler->registerFunctionAs(subKey, sf, rpFsName,
+                    runtime(eng_).compiler->registerFunctionAs(subKey, sf, rpFsName,
                                                       scriptDir, rpPath, fileSubfuncs, srcArc);
                 } catch (const keel::Exception &) {
                     /* fallback still dispatches via userFuncs */
@@ -436,15 +436,15 @@ const UserFunction *MFileResolver::resolveMFile(keel::StringRef name)
             lf.defEndLine   = sf->endLine;
             lf.sourceCode   = srcArc;
             lf.fileSubfuncs = fileSubfuncs;
-            mRuntime(eng_).userFuncs.put(subKey.clone(), keel::make_arc<UserFunction>(keel::move(lf)));
-            if (mRuntime(eng_).codeReg)
-                mRuntime(eng_).codeReg->stampOrigin(subKey, rpFsName, scriptDir, rpPath);
+            runtime(eng_).userFuncs.put(subKey.clone(), keel::make_arc<UserFunction>(keel::move(lf)));
+            if (runtime(eng_).codeReg)
+                runtime(eng_).codeReg->stampOrigin(subKey, rpFsName, scriptDir, rpPath);
         }
 
-        return mRuntime(eng_).lookupUserFunctionLocal(name);
+        return runtime(eng_).lookupUserFunctionLocal(name);
     }
     state_.mFileMissCache.insert(keel::move(missKey));
     return nullptr;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

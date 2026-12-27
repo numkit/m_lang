@@ -1,6 +1,7 @@
 // src/vm/call_indirect.cpp
 // Tier 3 VM indirect/function-handle calls and OOP method dispatch.
 #include <keel/array.h>
+#include "common/user_function.hpp"
 #include <keel/core.h>
 #include <keel/format.h>
 #include <keel/string.h>
@@ -18,7 +19,7 @@
 #include <numkit/value/subscripts.hpp>
 #include "vm/internal.hpp"
 
-namespace numkit::vm_exec {
+namespace numkit::m_lang::vm_exec {
 
 bool execCallIndirect(VmImpl &vm, const Instruction &I, Value *R,
                       CallFrame &frame, const Instruction *ip)
@@ -292,7 +293,7 @@ bool execCallMethod(VmImpl &vm, const Instruction &I, Value *R,
             ensureValidHandleObject(obj);
         const BuiltinClass *cls = vm.host.findClass(clsName);
         if (cls) {
-            if (const auto *mfp = cls->methodFns.get(mname)) {
+            if (const auto *mfp = findClassMethodFn(*cls, mname)) {
                 const BytecodeChunk *mc = vm.host.ensureClassMethodChunk(**mfp);
                 if (mc) {
                     vm.host.enforceMethodAccess(clsName, mname);
@@ -381,7 +382,7 @@ bool execCallMethodMulti(VmImpl &vm, const Instruction &I, Value *R,
         ensureValidHandleObject(obj);
     const BuiltinClass *cls = vm.host.findClass(clsName);
     if (cls) {
-        if (const auto *mfp = cls->methodFns.get(mname)) {
+        if (const auto *mfp = findClassMethodFn(*cls, mname)) {
             const BytecodeChunk *mc = vm.host.ensureClassMethodChunk(**mfp);
             if (mc) {
                 vm.host.enforceMethodAccess(clsName, mname);
@@ -421,4 +422,4 @@ bool execCallMethodMulti(VmImpl &vm, const Instruction &I, Value *R,
     return false;
 }
 
-} // namespace numkit::vm_exec
+} // namespace numkit::m_lang::vm_exec

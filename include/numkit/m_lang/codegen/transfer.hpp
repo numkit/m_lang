@@ -1,4 +1,4 @@
-// codegen/include/numkit/codegen/transfer.hpp
+// include/numkit/m_lang/codegen/transfer.hpp
 //
 // Type transfer functions — the per-builtin rules the inference dataflow
 // applies at call nodes. A transfer function maps the abstract argument
@@ -26,7 +26,7 @@
 #include <keel/ref.h>
 #include <keel/string.h>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 // Abstract description of one argument at a call site: its inferred type
 // plus its known-constant facet. The constant drives shape-from-value
@@ -124,4 +124,4 @@ void registerShapeTransfers(TransferRegistry &reg);
 void registerReductionTransfers(TransferRegistry &reg);
 // future: registerReductionTransfers / registerCastTransfers / ...
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

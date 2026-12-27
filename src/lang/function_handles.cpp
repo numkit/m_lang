@@ -22,7 +22,7 @@
 #include <numkit/value/fn_handle.hpp>
 
 
-namespace numkit::lang {
+namespace numkit::m_lang::lang {
 
 namespace {
 
@@ -161,4 +161,4 @@ void registerFunctionHandles(Engine &engine)
     engine.registerBuiltinClassSource(kInlineClassSource);
 }
 
-} // namespace numkit::lang
+} // namespace numkit::m_lang::lang

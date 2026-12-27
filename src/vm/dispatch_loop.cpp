@@ -14,7 +14,7 @@
 #include <numkit/value/subscripts.hpp>
 #include <numkit/value/vm_fast.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 ExecStatus VmImpl::dispatchLoop()
 {
@@ -612,4 +612,4 @@ enter_frame:
     } // scope for frame locals
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

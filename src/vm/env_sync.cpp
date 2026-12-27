@@ -12,7 +12,7 @@
 #include "vm/internal.hpp"
 #include <numkit/value/fn_handle.hpp>
 
-namespace numkit::vm_env {
+namespace numkit::m_lang::vm_env {
 
 bool whoVisible(const VmHost &host, keel::StringRef name, const BytecodeChunk &chunk)
 {
@@ -428,4 +428,4 @@ Environment *callerEnvAtDepth(VmImpl &vm, keel::i32 n)
     return &vm.host.workspaceEnv();
 }
 
-} // namespace numkit::vm_env
+} // namespace numkit::m_lang::vm_env

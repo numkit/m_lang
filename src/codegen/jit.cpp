@@ -1,4 +1,4 @@
-// codegen/src/jit.cpp — Tiered Native JIT over pure-keel IR/emitter (`numkit_jit_call`).
+// src/codegen/jit.cpp — Tiered Native JIT over pure-keel IR/emitter (`numkit_jit_call`).
 
 #include <numkit/m_lang/codegen/jit.hpp>
 
@@ -25,7 +25,7 @@
 #include <keel/sync.h>
 #include <keel/time.h>
 
-namespace numkit::codegen::jit {
+namespace numkit::m_lang::codegen::jit {
 
 namespace {
 
@@ -239,7 +239,7 @@ struct JitSessionImpl {
     explicit JitSessionImpl(JitOptions o)
         : opts(keel::move(o)),
           resolvedCacheDir(resolveDefaultCacheDir(opts.cacheDir)),
-          aotAvailable(aot::available())
+          aotAvailable(numkit::codegen::aot::available())
     {
         if (opts.enableDiskCache && !resolvedCacheDir.empty())
             keel::discard(keel::fs_create_dirs(resolvedCacheDir));
@@ -344,7 +344,7 @@ struct JitSessionImpl {
                                          keel::ArrayRef<InferredType> paramTypes,
                                          JitCallFn *outFn = nullptr)
     {
-        if (!aot::available())
+        if (!numkit::codegen::aot::available())
             throw keel::Exception("numkit jit: no external C++ compiler available");
 
         const keel::String key = computeCacheKey(
@@ -381,23 +381,23 @@ struct JitSessionImpl {
         ProjectOptions popts;
         popts.entryName = keel::String::from(entryName);
         ProjectGraph pg = buildProjectGraphFromSource(mSource, "<jit>", popts);
-        IrModule irMod  = lowerProjectToIr(pg, paramTypes, LowerMode::JitKernel);
+        IrModule irMod  = lowerProjectToIr(pg, paramTypes, numkit::codegen::LowerMode::JitKernel);
         if (irMod.requiresSdk && !opts.enableBridge)
             throw keel::Exception("numkit jit: dynamic construct declined");
 
         KeelEmitOptions eopts;
-        eopts.mode       = LowerMode::JitKernel;
+        eopts.mode       = numkit::codegen::LowerMode::JitKernel;
         eopts.exportName = keel::format("__numkit_jit_{}", key.substr(0u, 16u));
         KeelEmitResult em = emitKeelCpp(irMod, eopts);
-        const keel::String gdiag = aot::validateGeneratedKeelGuidelines(em.cppSource);
+        const keel::String gdiag = numkit::codegen::aot::validateGeneratedKeelGuidelines(em.cppSource);
         if (!gdiag.empty())
             throw keel::Exception(keel::format("numkit jit: guideline violation: {}", gdiag).c_str());
 
         const keel::String tmpLibPath = keel::path_join(
             resolvedCacheDir,
             keel::format("{}.tmp.{}.{}{}", key, keel::monotonic_ns(), nextTempSequence(), sharedLibExt()));
-        const aot::CompileResult cr = aot::compileToSharedLibrary(
-            em.cppSource, tmpLibPath, aot::defaultPluginCompileOptions(irMod.requiresSdk));
+        const numkit::codegen::aot::CompileResult cr = numkit::codegen::aot::compileToSharedLibrary(
+            em.cppSource, tmpLibPath, numkit::codegen::aot::defaultPluginCompileOptions(irMod.requiresSdk));
         keel::discard(keel::fs_remove(keel::format("{}.cpp", tmpLibPath)));
         keel::discard(keel::fs_remove(keel::format("{}.obj", tmpLibPath)));
         keel::discard(keel::fs_remove(keel::format("{}.build.bat", tmpLibPath)));
@@ -661,4 +661,4 @@ void JitSession::detachFromEngine(Engine &engine)
     engine.setTieredJitHook({});
 }
 
-} // namespace numkit::codegen::jit
+} // namespace numkit::m_lang::codegen::jit

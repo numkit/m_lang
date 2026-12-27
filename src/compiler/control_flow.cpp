@@ -7,7 +7,7 @@
 #include "compiler/internal.hpp"
 #include <numkit/engine/spi/stack_guard.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 keel::u16 ChunkCompiler::compileBlock(const ASTNode *node)
 {
@@ -179,4 +179,4 @@ keel::u16 ChunkCompiler::compileSwitch(const ASTNode *node)
     return 0;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

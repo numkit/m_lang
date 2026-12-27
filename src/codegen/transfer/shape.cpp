@@ -1,4 +1,4 @@
-// codegen/src/transfer/shape.cpp
+// src/codegen/transfer/shape.cpp
 //
 // Transfer functions for shape-query, structural, and string-format builtins.
 
@@ -6,7 +6,7 @@
 #include <keel/core.h>
 #include <numkit/m_lang/codegen/transfer.hpp>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 namespace {
 
@@ -322,4 +322,4 @@ void registerShapeTransfers(TransferRegistry &reg)
     reg.add("sprintf", sprintfTransfer);  // sprintf(fmt, args) -> CHAR row (bridged; G3b)
 }
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

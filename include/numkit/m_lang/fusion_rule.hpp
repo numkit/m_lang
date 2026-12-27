@@ -1,4 +1,4 @@
-// include/numkit/engine/fusion_rule.hpp
+// include/numkit/m_lang/fusion_rule.hpp
 //
 // Element-wise fusion rule registry — the GENERIC, domain-free half of VM
 // element-wise fusion. The engine owns a list of FusionRule; the standard
@@ -31,9 +31,12 @@
 #include <keel/ref.h>
 
 namespace numkit {
+class Value;
+} // namespace numkit
+
+namespace numkit::m_lang {
 
 struct ASTNode;
-class Value;
 
 struct FusionRule {
     keel::StringRef name;
@@ -60,4 +63,4 @@ using TreeFusionExecFn  = keel::Function<bool(keel::usize planId, const Value *o
                                               keel::usize nOperands, Value &out,
                                               keel::Allocator *mr)>;
 
-} // namespace numkit
+} // namespace numkit::m_lang

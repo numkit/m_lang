@@ -1,7 +1,7 @@
 #pragma once
-// src/runtime/m_runtime.hpp
+// src/runtime/runtime.hpp
 //
-// Self-contained .m language runtime state owned by MLangBackend.
+// Self-contained .m language runtime state owned by LangBackend.
 // Zero pollution of L1 EngineImpl, FunctionRegistry, or SessionContext.
 
 #include <keel/array.h>
@@ -15,28 +15,32 @@
 #include <numkit/engine/spi/engine_impl.hpp>
 #include <numkit/engine/spi/session_context.hpp>
 #include <numkit/m_lang/fusion_rule.hpp>
-#include <numkit/m_lang/m_lang.hpp>
+#include <numkit/m_lang/lang.hpp>
 #include <numkit/sys/host_hooks.hpp>
 
 namespace numkit {
+struct DebugFrameBinding;
+class IDebugSessionBackend;
+} // namespace numkit
+
+namespace numkit::m_lang {
+
+struct UserFunction;
 
 struct ASTNode;
 struct CallbackBuiltin;
 class ClassSystem;
 class CodeRegistry;
 class Compiler;
-struct DebugFrameBinding;
 class EngineCompileHost;
 class EvalDriver;
-class IDebugSessionBackend;
 class MFileResolver;
-struct UserFunction;
 class VM;
 
-struct MRuntimeContext
+struct RuntimeContext
 {
-    explicit MRuntimeContext(EngineImpl &engRef);
-    ~MRuntimeContext();
+    explicit RuntimeContext(EngineImpl &engRef);
+    ~RuntimeContext();
 
     void shutdown() noexcept;
 
@@ -92,15 +96,15 @@ struct MRuntimeContext
     keel::usize fusionHits = 0u;
 };
 
-[[nodiscard]] MRuntimeContext &mRuntime(Engine &engine);
-[[nodiscard]] MRuntimeContext &mRuntime(EngineImpl &ei);
-[[nodiscard]] const MRuntimeContext *findMRuntime(const Engine &engine) noexcept;
-[[nodiscard]] const MRuntimeContext *findMRuntime(const EngineImpl &ei) noexcept;
-[[nodiscard]] MRuntimeContext *findMRuntime(Engine &engine) noexcept;
-[[nodiscard]] MRuntimeContext *findMRuntime(EngineImpl &ei) noexcept;
+[[nodiscard]] RuntimeContext &runtime(Engine &engine);
+[[nodiscard]] RuntimeContext &runtime(EngineImpl &ei);
+[[nodiscard]] const RuntimeContext *findRuntime(const Engine &engine) noexcept;
+[[nodiscard]] const RuntimeContext *findRuntime(const EngineImpl &ei) noexcept;
+[[nodiscard]] RuntimeContext *findRuntime(Engine &engine) noexcept;
+[[nodiscard]] RuntimeContext *findRuntime(EngineImpl &ei) noexcept;
 
 void registerEventAndLegacyBuiltins(EngineImpl &eng);
 void bindMVMFrame(VM &vm, keel::usize depthFromTop, DebugFrameBinding &out);
-keel::UniquePtr<IDebugSessionBackend> createMDebugSessionBackend(MRuntimeContext &ctx);
+keel::UniquePtr<IDebugSessionBackend> createMDebugSessionBackend(RuntimeContext &ctx);
 
-} // namespace numkit
+} // namespace numkit::m_lang

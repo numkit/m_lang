@@ -5,7 +5,7 @@
 #include "vm/vm_impl.hpp"
 #include "vm/env_bridge.hpp"
 
-namespace numkit {
+namespace numkit::m_lang {
 
 VM::VM(Engine &engine, const CodeRegistry &codeReg)
     : impl_(keel::make_unique<VmImpl>(*this, engine, codeReg))
@@ -276,4 +276,4 @@ keel::HashMap<keel::String, Value> VM::snapshotFrameVars(Environment *frameEnv)
     return vm_env::snapshotFrameVars(*impl_, frameEnv);
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

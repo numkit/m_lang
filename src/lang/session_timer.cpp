@@ -16,7 +16,7 @@
 #include <numkit/engine/spi/session_context.hpp>
 #include "lang/lang_internal.hpp"
 
-namespace numkit::lang {
+namespace numkit::m_lang::lang {
 
 namespace {
 
@@ -129,4 +129,4 @@ void registerSessionTimerBuiltins(Engine &engine)
     engine.registerFunction("toc",   &builtin_toc);
 }
 
-} // namespace numkit::lang
+} // namespace numkit::m_lang::lang

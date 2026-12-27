@@ -1,4 +1,4 @@
-// codegen/tests/monomorphize_test.cpp
+// tests/codegen/monomorphize_test.cpp
 //
 // Engine brick 1a: the monomorphizing interprocedural inference. A user
 // function call types by inferring the callee's body specialised to the
@@ -9,8 +9,8 @@
 #include <numkit/m_lang/codegen/monomorphize.hpp>
 #include <numkit/m_lang/codegen/transfer.hpp>
 
-#include <numkit/m_lang/m_lexer.hpp>
-#include <numkit/m_lang/m_parser.hpp>
+#include <numkit/m_lang/lexer.hpp>
+#include <numkit/m_lang/parser.hpp>
 
 #include <gtest/gtest.h>
 
@@ -18,7 +18,7 @@
 #include <string>
 
 using numkit::ValueType;
-using namespace numkit::codegen;
+using namespace numkit::m_lang::codegen;
 
 namespace {
 
@@ -26,7 +26,7 @@ namespace {
 // standard transfers AND the user functions. Held together because the
 // registry's user-function transfers borrow the AST and the registry.
 struct Prog {
-    numkit::ASTNodePtr root;
+    numkit::m_lang::ASTNodePtr root;
     FunctionTable      table;
     TransferRegistry   reg;
 };
@@ -34,8 +34,8 @@ struct Prog {
 std::shared_ptr<Prog> build(const std::string &src)
 {
     auto           p = std::make_shared<Prog>();
-    numkit::Lexer  lex(src);
-    numkit::Parser parser(lex.tokenize());
+    numkit::m_lang::Lexer  lex(src);
+    numkit::m_lang::Parser parser(lex.tokenize());
     p->root = parser.parse();
     collectFunctions(*p->root, p->table);
     registerStandardTransfers(p->reg);

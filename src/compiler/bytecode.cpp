@@ -1,7 +1,7 @@
 // src/compiler/bytecode.cpp
 #include "common/bytecode.hpp"
 
-namespace numkit {
+namespace numkit::m_lang {
 
 VarRegEntry VarRegEntry::clone(keel::Allocator *alloc) const
 {
@@ -170,4 +170,4 @@ void BytecodeChunk::collectDebugFrameVars(const Value *registers,
     }
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

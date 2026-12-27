@@ -1,4 +1,4 @@
-// codegen/src/driver.cpp — see numkit/codegen/driver.hpp.
+// src/codegen/driver.cpp — see numkit/codegen/driver.hpp.
 
 #include <numkit/m_lang/codegen/driver.hpp>
 
@@ -7,7 +7,7 @@
 #include <keel/fs.h>
 #include <keel/utf8.h>
 
-namespace numkit::codegen::driver {
+namespace numkit::m_lang::codegen::driver {
 
 namespace {
 
@@ -108,7 +108,7 @@ KeelEmitResult lowerAndEmit(const ProjectGraph &pg, const BuildOptions &opts)
     eopts.emitMain        = opts.emitMain;
     KeelEmitResult res = emitKeelCpp(mod, eopts);
     if (opts.enforceKeelGuidelines) {
-        const keel::String diag = aot::validateGeneratedKeelGuidelines(res.cppSource);
+        const keel::String diag = numkit::codegen::aot::validateGeneratedKeelGuidelines(res.cppSource);
         if (!diag.empty())
             throw keel::Exception(
                 keel::format("generated C++ violates keel guidelines: {}", diag).c_str());
@@ -192,42 +192,42 @@ KeelEmitResult transpileSource(keel::StringRef source, const BuildOptions &opts,
     return lowerAndEmit(pg, opts);
 }
 
-aot::CompileResult compileFileToExecutable(keel::StringRef filePath,
+numkit::codegen::aot::CompileResult compileFileToExecutable(keel::StringRef filePath,
                                            keel::StringRef outExePath,
                                            const BuildOptions &opts)
 {
     BuildOptions effective = opts;
-    if (effective.mode != LowerMode::PureKeel)
-        effective.mode = LowerMode::SdkExecutable;
+    if (effective.mode != numkit::codegen::LowerMode::PureKeel)
+        effective.mode = numkit::codegen::LowerMode::SdkExecutable;
     effective.emitMain = true;
     const KeelEmitResult em = transpileFile(filePath, effective);
-    const aot::CompileOptions copts =
-        (effective.mode == LowerMode::PureKeel || !em.requiresSdk)
-            ? aot::defaultKeelCompileOptions()
-            : aot::defaultSdkCompileOptions();
-    if (effective.targetArch == aot::TargetArch::Wasm32) {
-        return aot::CompileResult(aot::CompileStatus::Unavailable,
+    const numkit::codegen::aot::CompileOptions copts =
+        (effective.mode == numkit::codegen::LowerMode::PureKeel || !em.requiresSdk)
+            ? numkit::codegen::aot::defaultKeelCompileOptions()
+            : numkit::codegen::aot::defaultSdkCompileOptions();
+    if (effective.targetArch == numkit::codegen::aot::TargetArch::Wasm32) {
+        return numkit::codegen::aot::CompileResult(numkit::codegen::aot::CompileStatus::Unavailable,
                                   keel::String::from("wasm32 target is not supported for .m files"));
     }
-    const aot::CompileResult cr = aot::compileToExecutable(em.cppSource, outExePath, copts);
+    const numkit::codegen::aot::CompileResult cr = numkit::codegen::aot::compileToExecutable(em.cppSource, outExePath, copts);
     cleanupBuildArtifacts(outExePath);
     return cr;
 }
 
-aot::CompileResult compileFileToPlugin(keel::StringRef filePath,
+numkit::codegen::aot::CompileResult compileFileToPlugin(keel::StringRef filePath,
                                        keel::StringRef outLibPath,
                                        const BuildOptions &opts)
 {
     BuildOptions effective = opts;
-    effective.mode     = LowerMode::Plugin;
+    effective.mode     = numkit::codegen::LowerMode::Plugin;
     effective.emitMain = false;
     if (effective.exportName.empty())
         effective.exportName = keel::String::from(keel::path_stem(filePath));
     const KeelEmitResult em = transpileFile(filePath, effective);
-    const aot::CompileOptions copts = aot::defaultPluginCompileOptions(em.requiresSdk);
-    const aot::CompileResult cr = aot::compileToSharedLibrary(em.cppSource, outLibPath, copts);
+    const numkit::codegen::aot::CompileOptions copts = numkit::codegen::aot::defaultPluginCompileOptions(em.requiresSdk);
+    const numkit::codegen::aot::CompileResult cr = numkit::codegen::aot::compileToSharedLibrary(em.cppSource, outLibPath, copts);
     cleanupBuildArtifacts(outLibPath);
     return cr;
 }
 
-} // namespace numkit::codegen::driver
+} // namespace numkit::m_lang::codegen::driver

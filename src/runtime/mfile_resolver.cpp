@@ -1,7 +1,7 @@
 // modules/numkit/src/engine/engine_resolve.cpp
 // Engine symbol & import resolution: namespace lookups and callable/handle resolution.
 #include <keel/algo.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/array.h>
 #include <keel/core.h>
 #include <keel/format.h>
@@ -25,7 +25,7 @@
 #include "runtime/mfile_resolver.hpp"
 #include <numkit/engine/spi/session_context.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 // Internal helper: walk active imports across env->parent chain plus the
 // engine's workspace fallback, calling `tryQualified(qualified)` for each
@@ -372,7 +372,7 @@ bool MFileResolver::importTargetExists(const Import &imp) const
         eng_.session->pluginLoader().tryAutoLoadForFunction(full.as_ref());
 
     const auto &fstate = eng_.funcs->state();
-    const auto &cstate = mRuntime(eng_).classes->state();
+    const auto &cstate = runtime(eng_).classes->state();
     const keel::String subPrefix = keel::format("{}.", full);
     auto hasNsPrefix = [&]() -> bool {
         if (eng_.funcs->isPluginNamespace(full.as_ref())) return true;
@@ -388,7 +388,7 @@ bool MFileResolver::importTargetExists(const Import &imp) const
         for (const auto &[k, _] : cstate.classDefs) {
             if (k == full || k.starts_with(subPrefix)) return true;
         }
-        for (const auto &[k, _] : mRuntime(eng_).userFuncs) {
+        for (const auto &[k, _] : runtime(eng_).userFuncs) {
             if (k == full || k.starts_with(subPrefix)) return true;
         }
         return false;
@@ -397,8 +397,8 @@ bool MFileResolver::importTargetExists(const Import &imp) const
 
     if (!imp.wildcard) {
         if (findExternal(full.as_ref(), nullptr) != nullptr) return true;
-        if (mRuntime(eng_).classes->findClass(full.as_ref()) != nullptr) return true;
-        if (mRuntime(eng_).lookupUserFunctionLocal(full.as_ref()) != nullptr) return true;
+        if (runtime(eng_).classes->findClass(full.as_ref()) != nullptr) return true;
+        if (runtime(eng_).lookupUserFunctionLocal(full.as_ref()) != nullptr) return true;
         // importTargetExists may be called via const introspection; resolveMFile needs mutable.
         if (const_cast<MFileResolver *>(this)->resolveMFile(full.as_ref()) != nullptr) return true;
     }
@@ -434,7 +434,7 @@ bool MFileResolver::importTargetExists(const Import &imp) const
     return false;
 }
 
-keel::Arc<UserFunction> MRuntimeContext::lookupUserFunctionLocalArc(keel::StringRef name) const
+keel::Arc<UserFunction> RuntimeContext::lookupUserFunctionLocalArc(keel::StringRef name) const
 {
     if (const auto *f = scriptLocalUserFuncs.get(name))
         return *f;
@@ -443,7 +443,7 @@ keel::Arc<UserFunction> MRuntimeContext::lookupUserFunctionLocalArc(keel::String
     return nullptr;
 }
 
-const UserFunction *MRuntimeContext::lookupUserFunctionLocal(keel::StringRef name) const
+const UserFunction *RuntimeContext::lookupUserFunctionLocal(keel::StringRef name) const
 {
     if (const auto *f = scriptLocalUserFuncs.get(name))
         return f->get();
@@ -456,7 +456,7 @@ keel::Arc<UserFunction> MFileResolver::lookupUserFunctionArc(keel::StringRef nam
                                                              const Environment *env)
 {
     if (const UserFunction *uf = lookupUserFunction(name, env))
-        return mRuntime(eng_).lookupUserFunctionLocalArc(uf->name);
+        return runtime(eng_).lookupUserFunctionLocalArc(uf->name);
     return nullptr;
 }
 
@@ -467,15 +467,15 @@ ResolvedCallable EvalDriver::resolveCallable(
 {
     if (fileSubfuncs) {
         if (const keel::String *q = fileSubfuncs->get(name)) {
-            if (const UserFunction *sf = mRuntime(eng_).lookupUserFunctionLocal(*q))
+            if (const UserFunction *sf = runtime(eng_).lookupUserFunctionLocal(*q))
                 return {ResolvedCallable::Kind::UserFunc, sf, nullptr, nullptr};
         }
     }
-    if (const UserFunction *uf = mRuntime(eng_).mfiles->lookupUserFunction(name, env))
+    if (const UserFunction *uf = runtime(eng_).mfiles->lookupUserFunction(name, env))
         return {ResolvedCallable::Kind::UserFunc, uf, nullptr, nullptr};
-    if (const ExternalFunc *ext = mRuntime(eng_).mfiles->findExternal(name, env))
+    if (const ExternalFunc *ext = runtime(eng_).mfiles->findExternal(name, env))
         return {ResolvedCallable::Kind::External, nullptr, ext, nullptr};
-    if (const BuiltinClass *cls = mRuntime(eng_).classes->findClass(name); cls && cls->construct)
+    if (const BuiltinClass *cls = runtime(eng_).classes->findClass(name); cls && cls->construct)
         return {ResolvedCallable::Kind::ClassCtor, nullptr, nullptr, cls};
     return {};
 }
@@ -488,30 +488,30 @@ ResolvedHandle EvalDriver::resolveFuncHandle(
 {
     if (fileSubfuncs) {
         if (const keel::String *q = fileSubfuncs->get(name)) {
-            if (const UserFunction *sf = mRuntime(eng_).lookupUserFunctionLocal(*q))
+            if (const UserFunction *sf = runtime(eng_).lookupUserFunctionLocal(*q))
                 return {ResolvedHandle::Kind::UserFunc, nullptr, sf, nullptr, nullptr};
         }
     }
     if (env) {
         if (const keel::StringRef sub = env->findFileSubfunc(name); !sub.empty()) {
-            if (const UserFunction *sf = mRuntime(eng_).lookupUserFunctionLocal(sub))
+            if (const UserFunction *sf = runtime(eng_).lookupUserFunctionLocal(sub))
                 return {ResolvedHandle::Kind::UserFunc, nullptr, sf, nullptr, nullptr};
         }
     }
-    if (includeCompiled && mRuntime(eng_).codeReg) {
-        if (const BytecodeChunk *fc = mRuntime(eng_).codeReg->find(name))
+    if (includeCompiled && runtime(eng_).codeReg) {
+        if (const BytecodeChunk *fc = runtime(eng_).codeReg->find(name))
             return {ResolvedHandle::Kind::CompiledChunk, fc, nullptr, nullptr, nullptr};
     }
-    if (const UserFunction *uf = mRuntime(eng_).lookupUserFunctionLocal(name))
+    if (const UserFunction *uf = runtime(eng_).lookupUserFunctionLocal(name))
         return {ResolvedHandle::Kind::UserFunc, nullptr, uf, nullptr, nullptr};
-    if (const ExternalFunc *ext = mRuntime(eng_).mfiles->findExternal(name, env))
+    if (const ExternalFunc *ext = runtime(eng_).mfiles->findExternal(name, env))
         return {ResolvedHandle::Kind::External, nullptr, nullptr, ext, nullptr};
-    if (const UserFunction *uf = mRuntime(eng_).mfiles->lookupUserFunction(name, env))
+    if (const UserFunction *uf = runtime(eng_).mfiles->lookupUserFunction(name, env))
         return {ResolvedHandle::Kind::UserFunc, nullptr, uf, nullptr, nullptr};
     // Re-check externals in case lookupUserFunction lazy-loaded a classdef or script .m file.
-    if (const ExternalFunc *ext = mRuntime(eng_).mfiles->findExternal(name, env))
+    if (const ExternalFunc *ext = runtime(eng_).mfiles->findExternal(name, env))
         return {ResolvedHandle::Kind::External, nullptr, nullptr, ext, nullptr};
-    if (const BuiltinClass *cls = mRuntime(eng_).classes->findClass(name); cls && cls->construct)
+    if (const BuiltinClass *cls = runtime(eng_).classes->findClass(name); cls && cls->construct)
         return {ResolvedHandle::Kind::ClassCtor, nullptr, nullptr, nullptr, cls};
     return {};
 }
@@ -521,7 +521,7 @@ const UserFunction *MFileResolver::lookupUserFunction(keel::StringRef name,
 {
     if (env) {
         if (const keel::StringRef sub = env->findFileSubfunc(name); !sub.empty()) {
-            if (auto *f = mRuntime(eng_).lookupUserFunctionLocal(sub))
+            if (auto *f = runtime(eng_).lookupUserFunctionLocal(sub))
                 return f;
         }
     }
@@ -529,7 +529,7 @@ const UserFunction *MFileResolver::lookupUserFunction(keel::StringRef name,
         if (auto *pf = resolvePrivateMFile(name))
             return pf;
     }
-    if (auto *f = mRuntime(eng_).lookupUserFunctionLocal(name))
+    if (auto *f = runtime(eng_).lookupUserFunctionLocal(name))
         return f;
     // Direct path: parse-and-load <name>.m (or +pkg/.../<leaf>.m for a
     // dotted name) from the search path.
@@ -543,7 +543,7 @@ const UserFunction *MFileResolver::lookupUserFunction(keel::StringRef name,
     // qualified externals, which findExternal() picks up on the next check.
     if (const keel::usize lastDot = name.rfind('.'); lastDot != keel::kInvalidIndex && lastDot > 0) {
         keel::StringRef clsPrefix = name.substr(0, lastDot);
-        if (!mRuntime(eng_).classes->findClass(clsPrefix))
+        if (!runtime(eng_).classes->findClass(clsPrefix))
             resolveMFile(clsPrefix);
     }
 
@@ -561,7 +561,7 @@ const UserFunction *MFileResolver::lookupUserFunction(keel::StringRef name,
     const UserFunction *hit = nullptr;
     walkImportCandidates_(name, env, &eng_.session->workspaceEnv(), eng_.funcs->state().shortNameIndex,
         [&](keel::StringRef qualified) {
-            if (auto *f = mRuntime(eng_).lookupUserFunctionLocal(qualified)) {
+            if (auto *f = runtime(eng_).lookupUserFunctionLocal(qualified)) {
                 hit = f;
                 return true;
             }
@@ -574,4 +574,4 @@ const UserFunction *MFileResolver::lookupUserFunction(keel::StringRef name,
     return hit;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

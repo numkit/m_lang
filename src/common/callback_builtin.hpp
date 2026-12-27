@@ -25,9 +25,12 @@
 // preset including WASM.
 
 namespace numkit {
+class Engine;
+} // namespace numkit
+
+namespace numkit::m_lang {
 
 class VM;
-class Engine;
 
 // A suspended native computation driving user-code callbacks as VM frames.
 // Owned via Arc: it lives on the awaited frame (CallFrame::cont) and is
@@ -88,4 +91,4 @@ struct LoopContinuation : VmContinuation
     bool step(VM &vm, Value *prevResult, const keel::Arc<VmContinuation> &self) override;
 };
 
-} // namespace numkit
+} // namespace numkit::m_lang

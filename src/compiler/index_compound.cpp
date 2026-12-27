@@ -11,7 +11,7 @@
 #include <numkit/engine/spi/stack_guard.hpp>
 #include <numkit/value/error.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 namespace {
 
@@ -373,4 +373,4 @@ keel::u16 ChunkCompiler::compileLValueStore(const ASTNode *lhs, const ASTNode *r
     return rootReg;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

@@ -17,7 +17,7 @@
 #include <numkit/value/cell_ops.hpp>
 
 
-namespace numkit {
+namespace numkit::m_lang {
 
 struct ForState
 {
@@ -202,4 +202,4 @@ inline keel::f64 asScalar(const Value &v) noexcept
     return vm::fastScalarVal(v);
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

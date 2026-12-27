@@ -1,4 +1,4 @@
-// codegen/include/numkit/codegen/type_lattice.hpp
+// include/numkit/m_lang/codegen/type_lattice.hpp
 //
 // Type lattice for the numkit static type-inference pass — the
 // foundation of the AST -> typed-IR -> C++ transpiler.
@@ -35,7 +35,7 @@
 #include <keel/smart_ptr.h>
 #include <keel/string.h>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 // ── Shape lattice ─────────────────────────────────────────────────────
 // MVP: scalar / concrete-2D-dims / unknown. Symbolic dims and ranks
@@ -338,4 +338,4 @@ struct ConstVal {
 // else (Unknown present, or two different Known values) is Unknown.
 ConstVal join(const ConstVal &a, const ConstVal &b);
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

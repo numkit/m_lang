@@ -7,7 +7,7 @@
 #include "compiler/internal.hpp"
 #include <numkit/value/error.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 namespace {
 
@@ -316,4 +316,4 @@ bool ChunkCompiler::tryCompileChainedSubsasgn(const ASTNode *lhs, const ASTNode 
     return true;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

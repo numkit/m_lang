@@ -1,7 +1,7 @@
 // modules/numkit/src/engine/legacy_at_class.cpp
 // Pre-classdef @ClassName folder discovery, method synthesis, and 2-arg class(s, name).
 #include <keel/array.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/core.h>
 #include <keel/exception.h>
 #include <keel/format.h>
@@ -22,7 +22,7 @@
 #include <numkit/engine/spi/runtime_utils.hpp>
 #include <numkit/engine/spi/session_context.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 namespace {
 
@@ -149,7 +149,7 @@ void invokeLegacyMethod(const UserFunction &uf, Value &self, keel::ArrayRef<Valu
     for (const auto &a : args)
         callArgs.push_back(a);
     const keel::usize nout = keel::max<keel::usize>(nargout, 1u);
-    auto r = mRuntime(coreEngine(ctx)).classes->invokeClassMethod(uf, callArgs.as_ref(), nout);
+    auto r = runtime(coreEngine(ctx)).classes->invokeClassMethod(uf, callArgs.as_ref(), nout);
     for (keel::usize i = 0u; i < r.size() && i < nout && i < outs.size(); ++i)
         outs[i] = keel::move(r[i]);
 }
@@ -165,7 +165,7 @@ void invokeLegacyOp(const UserFunction &uf, Value &self, keel::ArrayRef<Value> a
             callArgs.push_back(a);
     }
     const keel::usize nout = keel::max<keel::usize>(nargout, 1u);
-    auto r = mRuntime(coreEngine(ctx)).classes->invokeClassMethod(uf, callArgs.as_ref(), nout);
+    auto r = runtime(coreEngine(ctx)).classes->invokeClassMethod(uf, callArgs.as_ref(), nout);
     for (keel::usize i = 0u; i < r.size() && i < nout && i < outs.size(); ++i)
         outs[i] = keel::move(r[i]);
 }
@@ -180,8 +180,8 @@ const UserFunction *MFileResolver::resolveAtFolderClass(keel::StringRef name)
     if (state_.mFileMissCache.contains(missKey))
         return nullptr;
 
-    if (const BuiltinClass *existing = mRuntime(eng_).classes->findClass(name)) {
-        if (const auto *cf = existing->methodFns.get("__at_ctor__"))
+    if (const BuiltinClass *existing = runtime(eng_).classes->findClass(name)) {
+        if (const auto *cf = findClassMethodFn(*existing, "__at_ctor__"))
             return cf->get();
         return nullptr;
     }
@@ -262,13 +262,13 @@ const UserFunction *MFileResolver::resolveAtFolderClass(keel::StringRef name)
             } catch (const keel::Exception &) {
                 return nullptr;
             }
-            auto ast = mRuntime(eng_).eval->parseCode(stripBom(keel::move(rawContent)));
+            auto ast = runtime(eng_).eval->parseCode(stripBom(keel::move(rawContent)));
             keel::Array<keel::Arc<UserFunction>> subfuncs;
             auto uf = parseAtMethodBody(keel::move(ast), rpFsName, hostDir, filePath,
                                         name, methodName, subfuncs);
             for (auto &suf : subfuncs) {
                 keel::String skey = suf->name.clone();
-                mRuntime(eng_).putUserFunction(keel::move(skey), keel::move(suf));
+                runtime(eng_).putUserFunction(keel::move(skey), keel::move(suf));
             }
             return uf;
         };
@@ -284,9 +284,9 @@ const UserFunction *MFileResolver::resolveAtFolderClass(keel::StringRef name)
         cls.propSet = &legacyPropSet;
 
         const UserFunction *ctorRaw = ctorUf.get();
-        cls.methodFns.put(keel::String::from("__at_ctor__"), ctorUf);
+        putClassMethodFn(cls, keel::String::from("__at_ctor__"), ctorUf);
         cls.construct = [ctorRaw](keel::ArrayRef<Value> args, CallContext &ctx) -> Value {
-            auto r = mRuntime(coreEngine(ctx)).classes->invokeClassMethod(*ctorRaw, args, 1u);
+            auto r = runtime(coreEngine(ctx)).classes->invokeClassMethod(*ctorRaw, args, 1u);
             return r.empty() ? Value() : keel::move(r[0]);
         };
 
@@ -299,7 +299,7 @@ const UserFunction *MFileResolver::resolveAtFolderClass(keel::StringRef name)
             if (!muf)
                 continue;
             const UserFunction *mraw = muf.get();
-            cls.methodFns.put(keel::String::from(mname), muf);
+            putClassMethodFn(cls, keel::String::from(mname), muf);
             cls.methods.put(keel::String::from(mname),
                             [mraw](Value &self, keel::ArrayRef<Value> args, keel::usize nargout,
                                    keel::MutArrayRef<Value> outs, CallContext &ctx) {
@@ -314,20 +314,20 @@ const UserFunction *MFileResolver::resolveAtFolderClass(keel::StringRef name)
             }
         }
 
-        if (const auto *ufp = cls.methodFns.get("subsref")) {
+        if (const auto *ufp = findClassMethodFn(cls, "subsref")) {
             const UserFunction *sraw = ufp->get();
             cls.subsref = [sraw](Value &self, keel::ArrayRef<Value> args, keel::usize nargout,
                                  keel::MutArrayRef<Value> outs, CallContext &ctx) {
                 Value s = buildSubsStruct("()", args, ctx.engine->allocator());
                 Value callArgs[2] = {self, s};
                 const keel::usize nout = keel::max<keel::usize>(nargout, 1u);
-                auto r = mRuntime(coreEngine(ctx)).classes->invokeClassMethod(
+                auto r = runtime(coreEngine(ctx)).classes->invokeClassMethod(
                     *sraw, keel::ArrayRef<Value>(callArgs, 2u), nout);
                 for (keel::usize i = 0u; i < r.size() && i < nout && i < outs.size(); ++i)
                     outs[i] = keel::move(r[i]);
             };
         }
-        if (const auto *ufp = cls.methodFns.get("subsasgn")) {
+        if (const auto *ufp = findClassMethodFn(cls, "subsasgn")) {
             const UserFunction *sraw = ufp->get();
             cls.subsasgn = [sraw](Value &self, keel::ArrayRef<Value> args, keel::usize,
                                   keel::MutArrayRef<Value>, CallContext &ctx) {
@@ -335,14 +335,14 @@ const UserFunction *MFileResolver::resolveAtFolderClass(keel::StringRef name)
                 Value s = buildSubsStruct("()", keel::ArrayRef<Value>(args.data(), nsub),
                                           ctx.engine->allocator());
                 Value callArgs[3] = {self, s, nsub < args.size() ? args[nsub] : Value()};
-                auto r = mRuntime(coreEngine(ctx)).classes->invokeClassMethod(
+                auto r = runtime(coreEngine(ctx)).classes->invokeClassMethod(
                     *sraw, keel::ArrayRef<Value>(callArgs, 3u), 1u);
                 if (!r.empty() && r[0].isObject())
                     self = keel::move(r[0]);
             };
         }
 
-        mRuntime(eng_).classes->registerClassIfAbsent(keel::move(cls));
+        runtime(eng_).classes->registerClassIfAbsent(keel::move(cls));
         return ctorRaw;
     }
 
@@ -357,7 +357,7 @@ Value ClassSystem::constructLegacyObject(const Value &s, keel::StringRef classNa
                     0, 0, "class", "", "numkit:class:InvalidStruct");
 
     if (!findClass(className))
-        keel::discard(mRuntime(eng_).mfiles->resolveAtFolderClass(className));
+        keel::discard(runtime(eng_).mfiles->resolveAtFolderClass(className));
 
     auto makeOne = [&](const keel::HashMap<keel::String, Value> &fields) {
         auto st = keel::make_arc_in<ObjectState>(eng_.mr, eng_.mr);
@@ -384,4 +384,4 @@ Value ClassSystem::constructLegacyObject(const Value &s, keel::StringRef classNa
     return objects::createArray(className, s.dims(), keel::move(states), /*isHandle=*/false, eng_.mr);
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

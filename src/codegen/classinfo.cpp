@@ -1,4 +1,4 @@
-// codegen/src/classinfo.cpp — see classinfo.hpp.
+// src/codegen/classinfo.cpp — see classinfo.hpp.
 
 #include <numkit/m_lang/codegen/classinfo.hpp>
 
@@ -8,7 +8,7 @@
 #include <keel/exception.h>
 
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 const ClassField *ClassInfo::field(keel::StringRef n) const
 {
@@ -118,4 +118,4 @@ keel::usize collectClasses(const ASTNode &root, ClassRegistry &reg,
     return added;
 }
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

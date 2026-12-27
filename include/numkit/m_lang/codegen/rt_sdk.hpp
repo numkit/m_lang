@@ -1,5 +1,5 @@
 #pragma once
-// numkit/m_lang/codegen/rt_sdk.hpp
+// include/numkit/m_lang/codegen/rt_sdk.hpp
 //
 // Hybrid SDK runtime header bridging pure-keel rt::Tensor<T> kernels with
 // a thread-safe per-instance SdkSession (local Engine).
@@ -18,7 +18,7 @@ namespace numkit {
 class Engine;
 } // namespace numkit
 
-namespace numkit::codegen::rt {
+namespace numkit::m_lang::codegen::rt {
 
 // Factory hook allowing L3 bundle to supply a full StandardEngine without
 // creating an L2 -> L3 dependency from m_lang onto bundle.
@@ -64,4 +64,4 @@ private:
     keel::UniquePtr<Impl> impl_;
 };
 
-} // namespace numkit::codegen::rt
+} // namespace numkit::m_lang::codegen::rt

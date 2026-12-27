@@ -18,7 +18,7 @@
 #include <numkit/value/tensor_ops.hpp>
 #include <numkit/value/vm_fast.hpp>
 
-namespace numkit::vm_kernels {
+namespace numkit::m_lang::vm_kernels {
 
 keel::StringRef binaryOpString(OpCode op) noexcept
 {
@@ -510,4 +510,4 @@ void forSetVar(VmHost &host, Value &varReg, const ForState &fs)
     varReg = indexGet2D(fs.range, nullptr, fs.rows, &colIdx, 1, host.allocator());
 }
 
-} // namespace numkit::vm_kernels
+} // namespace numkit::m_lang::vm_kernels

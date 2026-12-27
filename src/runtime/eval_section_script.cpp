@@ -1,7 +1,7 @@
-// src/engine/eval_section_script.cpp
+// src/runtime/eval_section_script.cpp
 // Safe evaluation, section execution, debug chunk recompilation, and single-fiber script compilation.
 #include <keel/array.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/core.h>
 #include <keel/exception.h>
 #include <keel/format.h>
@@ -21,23 +21,23 @@
 #include <numkit/engine/spi/session_context.hpp>
 #include "vm/vm.hpp"
 #include <numkit/engine/engine.hpp>
-#include <numkit/m_lang/m_lexer.hpp>
-#include <numkit/m_lang/m_parser.hpp>
+#include <numkit/m_lang/lexer.hpp>
+#include <numkit/m_lang/parser.hpp>
 #include <numkit/value/error.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 namespace {
 
 const UserFunction *findUserFunctionForDebugRecompile(EngineImpl &ei, keel::StringRef name)
 {
-    if (const UserFunction *uf = mRuntime(ei).lookupUserFunctionLocal(name))
+    if (const UserFunction *uf = runtime(ei).lookupUserFunctionLocal(name))
         return uf;
     const keel::usize gt = name.find('>');
     if (gt != keel::kInvalidIndex) {
         const keel::StringRef clsName = name.substr(0u, gt);
         const keel::StringRef memName = name.substr(gt + 1u);
-        if (const auto *dp = mRuntime(ei).classes->state().classDefs.get(clsName)) {
+        if (const auto *dp = runtime(ei).classes->state().classDefs.get(clsName)) {
             const ClassDefDesc &desc = **dp;
             if (desc.ctor && desc.ctor->name == name)
                 return desc.ctor.get();
@@ -111,7 +111,7 @@ keel::Arc<BytecodeChunk> compileScriptChunkInScope(
 
     ei.session->pushScriptOrigin(fsName, scriptDir, scriptFile);
     if (hasLocalFuncs) {
-        mRuntime(ei).eval->beginScript(nullptr, nullptr);
+        runtime(ei).eval->beginScript(nullptr, nullptr);
         outOpenedScriptScope = true;
     }
 
@@ -120,10 +120,10 @@ keel::Arc<BytecodeChunk> compileScriptChunkInScope(
         if (hasLocalFuncs && ast->type == NodeType::BLOCK) {
             for (const auto &c : ast->children) {
                 if (c && c->type == NodeType::FUNCTION_DEF)
-                    mRuntime(ei).compiler->registerFunction(c.get(), srcArc);
+                    runtime(ei).compiler->registerFunction(c.get(), srcArc);
             }
         }
-        mRuntime(ei).eval->rewriteVarHeadedCommands(ast.get());
+        runtime(ei).eval->rewriteVarHeadedCommands(ast.get());
 
         struct ScriptScopeView final : CompileScopeView
         {
@@ -154,10 +154,10 @@ keel::Arc<BytecodeChunk> compileScriptChunkInScope(
         } scopeView{callerScope, callerVars};
 
         CompileContext cctx{&scopeView};
-        compiled = mRuntime(ei).compiler->compile(ast.get(), keel::move(srcArc), cctx);
+        compiled = runtime(ei).compiler->compile(ast.get(), keel::move(srcArc), cctx);
     } catch (...) {
         if (outOpenedScriptScope) {
-            mRuntime(ei).eval->endScript();
+            runtime(ei).eval->endScript();
             outOpenedScriptScope = false;
         }
         ei.session->popScriptOrigin();
@@ -227,7 +227,7 @@ Engine::EvalResult EvalDriver::evalFileSourceSafe(keel::StringRef code, bool sup
 
 void EvalDriver::registerLocalFunctionsFromContext(keel::StringRef fullFileContext)
 {
-    if (fullFileContext.empty() || !mRuntime(eng_).compiler)
+    if (fullFileContext.empty() || !runtime(eng_).compiler)
         return;
     ASTNodePtr ctxAst;
     try {
@@ -255,7 +255,7 @@ void EvalDriver::registerLocalFunctionsFromContext(keel::StringRef fullFileConte
     auto ctxSrc = keel::make_arc<const keel::String>(keel::String::from(fullFileContext));
     for (const auto &c : ctxAst->children) {
         if (c && c->type == NodeType::FUNCTION_DEF)
-            mRuntime(eng_).compiler->registerFunction(c.get(), ctxSrc);
+            runtime(eng_).compiler->registerFunction(c.get(), ctxSrc);
     }
 }
 
@@ -275,9 +275,9 @@ Engine::EvalResult EvalDriver::evalSectionSafe(keel::StringRef snippet, keel::i3
         eng_.session->checkCancelledNow();
         if (callerDepth() == 0)
             eng_.session->clearLastErrorStack();
-        mRuntime(eng_).mfiles->refreshStaleMFiles();
-        if (mRuntime(eng_).vm)
-            mRuntime(eng_).vm->flushWorkspaceFrame();
+        runtime(eng_).mfiles->refreshStaleMFiles();
+        if (runtime(eng_).vm)
+            runtime(eng_).vm->flushWorkspaceFrame();
 
         auto ast = parseCode(snippet, effLine);
         auto src = keel::make_arc<const keel::String>(keel::String::from(snippet));
@@ -300,8 +300,8 @@ Engine::EvalResult EvalDriver::evalSectionSafe(keel::StringRef snippet, keel::i3
 
         auto &sess = *eng_.session;
         sess.resetClearAllFlag();
-        mRuntime(eng_).vm->clearLastVarMap();
-        auto chunk = mRuntime(eng_).compiler->compile(ast.get(), src);
+        runtime(eng_).vm->clearLastVarMap();
+        auto chunk = runtime(eng_).compiler->compile(ast.get(), src);
         chunk.sourceBaseLine = keel::as<keel::u32>(effLine);
 
         auto updateTopLevelGlobals = [&]() {
@@ -313,7 +313,7 @@ Engine::EvalResult EvalDriver::evalSectionSafe(keel::StringRef snippet, keel::i3
         };
 
         try {
-            r.value = mRuntime(eng_).vm->execute(chunk);
+            r.value = runtime(eng_).vm->execute(chunk);
             syncVMToWorkspace();
             updateTopLevelGlobals();
         } catch (...) {
@@ -350,7 +350,7 @@ Engine::EvalResult EvalDriver::evalSectionSafe(keel::StringRef snippet, keel::i3
 
 keel::Arc<BytecodeChunk> EvalDriver::ensureUnfusedChunkForDebug(const BytecodeChunk &chunk) const
 {
-    if (!mRuntime(eng_).compiler || !eng_.session->debugHook() || !chunk.hasBlockFusion || chunk.name.empty())
+    if (!runtime(eng_).compiler || !eng_.session->debugHook() || !chunk.hasBlockFusion || chunk.name.empty())
         return {};
     const UserFunction *uf = findUserFunctionForDebugRecompile(eng_, chunk.name.as_ref());
     if (!uf || !uf->body)
@@ -373,7 +373,7 @@ keel::Arc<BytecodeChunk> EvalDriver::ensureUnfusedChunkForDebug(const BytecodeCh
         uf->fileSubfuncs ? uf->fileSubfuncs : chunk.fileSubfuncs,
     };
     keel::Arc<const keel::String> effSrc = uf->sourceCode ? uf->sourceCode : chunk.sourceCode;
-    BytecodeChunk recompiled = mRuntime(eng_).compiler->compileFunction(&fn, effSrc, origin);
+    BytecodeChunk recompiled = runtime(eng_).compiler->compileFunction(&fn, effSrc, origin);
     recompiled.name = chunk.name.clone();
     recompiled.originKnown = origin.known;
     recompiled.originFs = origin.fsName.clone();
@@ -382,12 +382,12 @@ keel::Arc<BytecodeChunk> EvalDriver::ensureUnfusedChunkForDebug(const BytecodeCh
     recompiled.fileSubfuncs = origin.fileSubfuncs;
 
     auto newArc = keel::make_arc<BytecodeChunk>(keel::move(recompiled));
-    if (mRuntime(eng_).codeReg) {
-        if (const auto *scriptMap = mRuntime(eng_).codeReg->scriptLocalMapPtr();
-            mRuntime(eng_).codeReg->inScriptScope() && scriptMap && scriptMap->contains(chunk.name)) {
-            mRuntime(eng_).codeReg->putInCurrentScope(chunk.name.clone(), newArc);
+    if (runtime(eng_).codeReg) {
+        if (const auto *scriptMap = runtime(eng_).codeReg->scriptLocalMapPtr();
+            runtime(eng_).codeReg->inScriptScope() && scriptMap && scriptMap->contains(chunk.name)) {
+            runtime(eng_).codeReg->putInCurrentScope(chunk.name.clone(), newArc);
         } else {
-            mRuntime(eng_).codeReg->putWorkspace(chunk.name.clone(), newArc);
+            runtime(eng_).codeReg->putWorkspace(chunk.name.clone(), newArc);
         }
     }
     eng_.bumpCallCacheEpoch();
@@ -402,12 +402,12 @@ keel::Arc<BytecodeChunk> EvalDriver::compileNestedScriptMFile(
     bool &outOpenedScriptScope) const
 {
     outOpenedScriptScope = false;
-    mRuntime(eng_).mfiles->refreshStaleMFiles();
-    const auto *ce = mRuntime(eng_).mfiles->state().mFileCache.get(name);
+    runtime(eng_).mfiles->refreshStaleMFiles();
+    const auto *ce = runtime(eng_).mfiles->state().mFileCache.get(name);
     if (!ce || !ce->isScript || !ce->sourceCode)
         return {};
     outLeafName = ce->scriptLeafName.clone();
-    auto ast = mRuntime(eng_).eval->parseCode(ce->sourceCode->as_ref());
+    auto ast = runtime(eng_).eval->parseCode(ce->sourceCode->as_ref());
     if (!ast)
         return {};
     return compileScriptChunkInScope(
@@ -452,7 +452,7 @@ keel::Arc<BytecodeChunk> EvalDriver::compileRunScriptFile(
     }
 
     auto srcArc = keel::make_arc<const keel::String>(rp.fs->readFile(rp.path.as_ref()));
-    auto ast = mRuntime(eng_).eval->parseCode(srcArc->as_ref());
+    auto ast = runtime(eng_).eval->parseCode(srcArc->as_ref());
     if (!ast || isFunctionOrClassAst(ast.get())) {
         outNotScript = true;
         return {};
@@ -463,4 +463,4 @@ keel::Arc<BytecodeChunk> EvalDriver::compileRunScriptFile(
         callerScope, callerVars, outOpenedScriptScope);
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

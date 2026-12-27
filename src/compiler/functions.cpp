@@ -13,7 +13,7 @@
 #include <numkit/engine/spi/stack_guard.hpp>
 #include "common/user_function.hpp"
 
-namespace numkit {
+namespace numkit::m_lang {
 
 keel::u16 ChunkCompiler::compileFunctionDef(const ASTNode *node,
                                             keel::Arc<const keel::String> sourceCode)
@@ -510,4 +510,4 @@ keel::String Compiler::disassemble(const BytecodeChunk &chunk)
     return os;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

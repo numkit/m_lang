@@ -1,7 +1,7 @@
 // modules/numkit/src/engine/private_mfile.cpp
 // Directory-scoped `private/<name>.m` lookup visible only to callers in parent directory.
 #include <keel/array.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/core.h>
 #include <keel/exception.h>
 #include <keel/format.h>
@@ -16,7 +16,7 @@
 #include "runtime/mfile_resolver.hpp"
 #include <numkit/engine/spi/session_context.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 namespace {
 
@@ -119,7 +119,7 @@ const UserFunction *MFileResolver::resolvePrivateMFile(keel::StringRef name)
                 : (st->mtime == ce->mtime);
             const bool sameSize = (ce->fileSize < 0) || (st->size == ce->fileSize);
             if (sameMtime && sameSize) {
-                if (const auto *uf = mRuntime(eng_).lookupUserFunctionLocal(privKey))
+                if (const auto *uf = runtime(eng_).lookupUserFunctionLocal(privKey))
                     return uf;
             }
         }
@@ -132,7 +132,7 @@ const UserFunction *MFileResolver::resolvePrivateMFile(keel::StringRef name)
         return nullptr;
     }
     keel::String content = stripUtf8Bom(keel::move(rawContent));
-    auto ast = mRuntime(eng_).eval->parseCode(content);
+    auto ast = runtime(eng_).eval->parseCode(content);
     if (!ast)
         return nullptr;
 
@@ -166,7 +166,7 @@ const UserFunction *MFileResolver::resolvePrivateMFile(keel::StringRef name)
         suf->defCol = sf->col;
         suf->defEndLine = sf->endLine;
         suf->fileSubfuncs = subMap;
-        mRuntime(eng_).putUserFunction(keel::move(subKey), keel::move(suf));
+        runtime(eng_).putUserFunction(keel::move(subKey), keel::move(suf));
     }
 
     auto uf = keel::make_arc<UserFunction>();
@@ -184,7 +184,7 @@ const UserFunction *MFileResolver::resolvePrivateMFile(keel::StringRef name)
     uf->fileSubfuncs = subMap;
 
     const UserFunction *raw = uf.get();
-    mRuntime(eng_).putUserFunction(privKey.clone(), keel::move(uf));
+    runtime(eng_).putUserFunction(privKey.clone(), keel::move(uf));
 
     MFileCacheEntry entry;
     entry.fullPath = keel::move(cachePath);
@@ -198,4 +198,4 @@ const UserFunction *MFileResolver::resolvePrivateMFile(keel::StringRef name)
     return raw;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

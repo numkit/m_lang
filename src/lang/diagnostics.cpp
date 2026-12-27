@@ -1,7 +1,7 @@
 // toolboxes/builtin/src/programming/errors/diagnostics.cpp
 
 #include <keel/core.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/format.h>
 #include <keel/math.h>
 #include <keel/memory.h>
@@ -23,7 +23,7 @@
 #include <numkit/value/cell_ops.hpp>
 #include <numkit/value/struct_ops.hpp>
 
-namespace numkit::lang {
+namespace numkit::m_lang::lang {
 using numkit::formatOnce;
 
 namespace {
@@ -490,7 +490,7 @@ void rt_dbstack(keel::ArrayRef<Value> args, keel::usize nargout, keel::MutArrayR
         }
     }
 
-    auto fullStack = mRuntime(coreEngine(ctx)).eval->captureCallStack();
+    auto fullStack = runtime(coreEngine(ctx)).eval->captureCallStack();
     const keel::usize startIdx = (omit < fullStack.size()) ? omit : fullStack.size();
     const keel::usize count = fullStack.size() - startIdx;
     keel::Allocator *mr = ctx.engine->allocator();
@@ -616,4 +616,4 @@ void registerDiagnosticsRuntime(Engine &engine)
     engine.registerClass(keel::move(meCls));
 }
 
-} // namespace numkit::lang
+} // namespace numkit::m_lang::lang

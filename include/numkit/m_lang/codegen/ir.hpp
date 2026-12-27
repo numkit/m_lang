@@ -1,5 +1,5 @@
 #pragma once
-// numkit/codegen/ir.hpp
+// include/numkit/m_lang/codegen/ir.hpp
 //
 // Explicit typed lowering IR between AST/ProjectGraph type inference and the
 // pure-keel C++20 emitter. Every AST construct lowers either to a typed native
@@ -17,7 +17,7 @@
 #include <keel/smart_ptr.h>
 #include <keel/string.h>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 struct IrStructDef;
 struct IrClassDef;
@@ -269,7 +269,7 @@ struct IrFunction {
 };
 
 struct IrModule {
-    LowerMode                 mode = LowerMode::SdkExecutable;
+    numkit::codegen::LowerMode                 mode = numkit::codegen::LowerMode::SdkExecutable;
     keel::String              moduleName;
     keel::i32                 entryFuncIdx = -1;
     keel::Array<IrStructDef>  structs;
@@ -297,6 +297,6 @@ struct IrModule {
 
 [[nodiscard]] IrModule lowerProjectToIr(const ProjectGraph &project,
                                         keel::ArrayRef<InferredType> entryParamTypes = {},
-                                        LowerMode mode = LowerMode::SdkExecutable);
+                                        numkit::codegen::LowerMode mode = numkit::codegen::LowerMode::SdkExecutable);
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

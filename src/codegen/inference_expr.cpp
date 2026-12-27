@@ -1,4 +1,4 @@
-// codegen/src/inference_expr.cpp — inferExpr.
+// src/codegen/inference_expr.cpp — inferExpr.
 
 #include "codegen/inference_internal.hpp"
 
@@ -8,7 +8,7 @@
 #include <keel/array.h>
 #include <keel/format.h>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 using namespace inference_detail;
 
@@ -536,4 +536,4 @@ AbstractValue inferExpr(const ASTNode &expr, const TypeEnv &env,
 }
 
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

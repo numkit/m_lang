@@ -4,7 +4,7 @@
 #include <keel/core.h>
 #include <keel/string.h>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 enum class TokenType {
     NUMBER,
@@ -107,7 +107,4 @@ private:
     keel::String src_;
     keel::i32 initialLine_ = 1;
 };
-
-using MLexer = Lexer;
-
-} // namespace numkit
+} // namespace numkit::m_lang

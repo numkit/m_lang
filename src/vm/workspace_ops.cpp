@@ -18,7 +18,7 @@
 #include <numkit/value/cell_ops.hpp>
 #include <numkit/value/error.hpp>
 
-namespace numkit::vm_env {
+namespace numkit::m_lang::vm_env {
 
 keel::Optional<Value> lookupDynamicVar(const VmImpl &vm, const BytecodeChunk &chunk,
                                        const CallFrame &frame, const Value *R,
@@ -459,4 +459,4 @@ void execExistVar(VmImpl &vm, const Instruction &I, Value *R,
     R[I.a] = Value::scalar(code, vm.host.allocator());
 }
 
-} // namespace numkit::vm_env
+} // namespace numkit::m_lang::vm_env

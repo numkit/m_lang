@@ -1,4 +1,4 @@
-// codegen/src/inference_stmt.cpp — inferStmt and inferProgram.
+// src/codegen/inference_stmt.cpp — inferStmt and inferProgram.
 
 #include "codegen/inference_internal.hpp"
 
@@ -8,7 +8,7 @@
 #include <keel/array.h>
 #include <keel/format.h>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 using namespace inference_detail;
 
@@ -530,4 +530,4 @@ TypeEnv inferProgram(const ASTNode &root, const TransferRegistry &reg)
     return env;
 }
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

@@ -17,7 +17,7 @@
 #include <numkit/value/error.hpp>
 #include <numkit/value/index.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 keel::i32 VmImpl::callDepth() const
 {
@@ -369,4 +369,4 @@ ExecStatus VmImpl::resumeExecution()
     return status;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

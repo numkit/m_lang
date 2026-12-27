@@ -7,7 +7,7 @@
 #include "compiler/internal.hpp"
 #include <numkit/value/fn_handle.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 namespace {
 
@@ -280,4 +280,4 @@ void ChunkCompiler::compileArgumentsPrologue(const ASTNode *bodyRoot)
     }
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

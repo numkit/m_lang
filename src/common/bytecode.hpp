@@ -15,7 +15,7 @@
 #include <numkit/engine/spi/debug_hook.hpp>
 #include <numkit/value/value.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 struct VarRegEntry
 {
@@ -125,4 +125,4 @@ struct BytecodeChunk : IDebugCodeUnit
                                keel::Array<keel::Pair<keel::String, const Value *>> &out) const override;
 };
 
-} // namespace numkit
+} // namespace numkit::m_lang

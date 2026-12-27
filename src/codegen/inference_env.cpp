@@ -1,4 +1,4 @@
-// codegen/src/inference_env.cpp — TypeEnv, joins, index/struct helpers, isExprNonNeg.
+// src/codegen/inference_env.cpp — TypeEnv, joins, index/struct helpers, isExprNonNeg.
 
 #include "codegen/inference_internal.hpp"
 
@@ -10,7 +10,7 @@
 #include <keel/format.h>
 #include <keel/smart_ptr.h>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 namespace inference_detail {
 
@@ -630,4 +630,4 @@ bool isExprNonNeg(const ASTNode &n, const TypeEnv &env, const TransferRegistry &
 }
 
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

@@ -1,4 +1,4 @@
-// codegen/include/numkit/codegen/indexing.hpp
+// include/numkit/m_lang/codegen/indexing.hpp
 //
 // The index module — the single place that decides HOW an indexing site
 // `array(i, ...)` is lowered. It is split into a pure DECISION
@@ -21,7 +21,7 @@
 
 #include <keel/ref.h>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 enum class IndexForm {
     LinearScalar,  // x(n)    — one scalar numeric (non-logical) index
@@ -64,4 +64,4 @@ IndexPlan planIndexWrite(const AbstractValue &array,
                          keel::ArrayRef<AbstractValue> indices,
                          const AbstractValue &rhs);
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

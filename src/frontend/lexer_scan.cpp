@@ -2,11 +2,11 @@
 #include <keel/format.h>
 #include <keel/ref.h>
 #include <keel/utf8.h>
-#include "frontend/m_lexer_scanner.hpp"
-#include <numkit/m_lang/m_lexer.hpp>
+#include "frontend/lexer_scanner.hpp"
+#include <numkit/m_lang/lexer.hpp>
 #include <numkit/value/error.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 namespace {
 
@@ -468,4 +468,4 @@ bool LexerScanner::readOperator()
     }
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

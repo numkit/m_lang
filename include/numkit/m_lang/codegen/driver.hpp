@@ -1,5 +1,5 @@
 #pragma once
-// numkit/codegen/driver.hpp
+// include/numkit/m_lang/codegen/driver.hpp
 //
 // Unified pure-keel codegen driver:
 //   ProjectGraph -> Typed Lowering IR -> Pure-keel C++20 Emitter -> AOT/Plugin/CLI.
@@ -15,11 +15,11 @@
 #include <keel/ref.h>
 #include <keel/string.h>
 
-namespace numkit::codegen::driver {
+namespace numkit::m_lang::codegen::driver {
 
 struct BuildOptions {
-    LowerMode                 mode = LowerMode::SdkExecutable;
-    aot::TargetArch           targetArch = aot::TargetArch::Host;
+    numkit::codegen::LowerMode                 mode = numkit::codegen::LowerMode::SdkExecutable;
+    numkit::codegen::aot::TargetArch           targetArch = numkit::codegen::aot::TargetArch::Host;
     keel::String              entryName;
     keel::String              exportName;
     keel::String              pluginNamespace;
@@ -70,15 +70,15 @@ struct BuildOptions {
                                              const BuildOptions &opts = {},
                                              keel::StringRef virtualName = "<source>");
 
-[[nodiscard]] aot::CompileResult compileFileToExecutable(keel::StringRef filePath,
+[[nodiscard]] numkit::codegen::aot::CompileResult compileFileToExecutable(keel::StringRef filePath,
                                                          keel::StringRef outExePath,
                                                          const BuildOptions &opts = {});
 
-[[nodiscard]] aot::CompileResult compileFileToPlugin(keel::StringRef filePath,
+[[nodiscard]] numkit::codegen::aot::CompileResult compileFileToPlugin(keel::StringRef filePath,
                                                      keel::StringRef outLibPath,
                                                      const BuildOptions &opts = {});
 
-} // namespace numkit::codegen::driver
+} // namespace numkit::m_lang::codegen::driver
 
 namespace numkit::m_lang::codegen {
 

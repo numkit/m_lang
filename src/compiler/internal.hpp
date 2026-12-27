@@ -5,10 +5,10 @@
 #include <keel/core.h>
 #include <keel/small_array.h>
 #include <keel/string.h>
-#include <numkit/m_lang/m_ast.hpp>
+#include <numkit/m_lang/ast.hpp>
 #include "compiler/chunk_compiler.hpp"
 
-namespace numkit {
+namespace numkit::m_lang {
 
 // RAII guard for END_VAL compilation context
 class IndexContextGuard
@@ -77,4 +77,4 @@ inline bool extractPermVec(const ASTNode *pn, keel::SmallArray<keel::usize, 8> &
     return true;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

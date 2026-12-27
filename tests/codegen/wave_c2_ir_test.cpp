@@ -1,4 +1,4 @@
-// codegen/tests/wave_c2_ir_test.cpp — Wave C2 Typed Lowering IR tests.
+// tests/codegen/wave_c2_ir_test.cpp — Wave C2 Typed Lowering IR tests.
 
 #include <gtest/gtest.h>
 
@@ -11,7 +11,7 @@
 
 namespace {
 
-using namespace numkit::codegen;
+using namespace numkit::m_lang::codegen;
 
 bool hasStmtKind(const IrStmt *st, IrStmtKind target)
 {
@@ -80,7 +80,7 @@ TEST(WaveC2, PureKernelLowersWithoutSdk)
 
     const InferredType entryArgs[1] = {InferredType::scalar(numkit::ValueType::DOUBLE)};
     IrModule mod = lowerProjectToIr(pg, keel::ArrayRef<InferredType>(entryArgs, 1u),
-                                    LowerMode::PureKeel);
+                                    numkit::codegen::LowerMode::PureKeel);
 
     EXPECT_FALSE(mod.requiresSdk) << mod.dumpSummary().c_str();
     EXPECT_EQ(mod.entryFuncIdx, 0);
@@ -108,7 +108,7 @@ TEST(WaveC2, DynamicConstructsLowerToSdkCleanly)
         "end\n";
 
     ProjectGraph pg = buildProjectGraphFromSource(src, "dyn_script.m");
-    IrModule mod = lowerProjectToIr(pg, {}, LowerMode::SdkExecutable);
+    IrModule mod = lowerProjectToIr(pg, {}, numkit::codegen::LowerMode::SdkExecutable);
 
     EXPECT_TRUE(mod.requiresSdk);
     EXPECT_FALSE(mod.sdkReasons.empty());
@@ -131,7 +131,7 @@ TEST(WaveC2, PureKeelRefusesDynamicWithLineDiagnostic)
     bool threw = false;
     keel::String what;
     try {
-        keel::discard(lowerProjectToIr(pg, {}, LowerMode::PureKeel));
+        keel::discard(lowerProjectToIr(pg, {}, numkit::codegen::LowerMode::PureKeel));
     } catch (const keel::Exception &ex) {
         threw = true;
         what = keel::String::from(ex.what());
@@ -197,7 +197,7 @@ TEST(WaveC2, PolymorphicMonomorphizationAndClasses)
         InferredType::concrete(numkit::ValueType::DOUBLE, Shape::dims(1u, 4u))
     };
     IrModule mod = lowerProjectToIr(pg, keel::ArrayRef<InferredType>(entryArgs, 1u),
-                                    LowerMode::PureKeel);
+                                    numkit::codegen::LowerMode::PureKeel);
 
     EXPECT_FALSE(mod.requiresSdk) << mod.dumpSummary().c_str();
     EXPECT_EQ(mod.classes.size(), 2u);

@@ -1,4 +1,4 @@
-// codegen/src/transfer/constructors.cpp
+// src/codegen/transfer/constructors.cpp
 //
 // Transfer functions for the size-constructor family: zeros / ones /
 // linspace. These share the defining trait that their result *shape*
@@ -16,7 +16,7 @@
 #include <numkit/m_lang/codegen/transfer.hpp>
 #include <keel/array.h>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 namespace {
 
@@ -209,4 +209,4 @@ void registerConstructorTransfers(TransferRegistry &reg)
     reg.add("eye", eyeTransfer);          // eye(n)/eye(m,n) -> identity matrix
 }
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

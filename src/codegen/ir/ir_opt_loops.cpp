@@ -1,4 +1,4 @@
-// codegen/src/ir/ir_opt_loops.cpp — loop-invariant bounds & COW pointer hoisting
+// src/codegen/ir/ir_opt_loops.cpp — loop-invariant bounds & COW pointer hoisting
 // for unit-stride ForRange loops (`for k = 1:n`), plus dead zero-fill elimination.
 
 #include "ir_internal.hpp"
@@ -8,7 +8,7 @@
 #include <keel/hash_map.h>
 #include <keel/hash_set.h>
 
-namespace numkit::codegen::ir_detail {
+namespace numkit::m_lang::codegen::ir_detail {
 
 namespace {
 
@@ -409,4 +409,4 @@ void optimizeModuleLoops(IrModule &mod)
     }
 }
 
-} // namespace numkit::codegen::ir_detail
+} // namespace numkit::m_lang::codegen::ir_detail

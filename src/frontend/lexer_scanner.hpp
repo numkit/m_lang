@@ -1,4 +1,4 @@
-// src/frontend/m_lexer_scanner.hpp
+// src/frontend/lexer_scanner.hpp
 //
 // Stack-allocated scanner state behind the sealed numkit::Lexer facade.
 #pragma once
@@ -7,9 +7,9 @@
 #include <keel/core.h>
 #include <keel/ref.h>
 #include <keel/string.h>
-#include <numkit/m_lang/m_lexer.hpp>
+#include <numkit/m_lang/lexer.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 class LexerScanner
 {
@@ -69,4 +69,4 @@ private:
     static char closingFor(char open);
 };
 
-} // namespace numkit
+} // namespace numkit::m_lang

@@ -5,10 +5,10 @@
 #include "lang/lang.hpp"
 #include "lang/lang_internal.hpp"
 #include <numkit/engine/engine.hpp>
-#include <numkit/m_lang/m_lang.hpp>
+#include <numkit/m_lang/lang.hpp>
 #include <numkit/sys/plugin.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 namespace {
 
@@ -84,4 +84,4 @@ void install(Engine &engine)
 
 } // namespace lang
 
-} // namespace numkit
+} // namespace numkit::m_lang

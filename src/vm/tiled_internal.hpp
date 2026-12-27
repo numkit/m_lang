@@ -12,7 +12,7 @@
 #include <numkit/value/value.hpp>
 #include <numkit/value/vm_fast.hpp>
 
-namespace numkit::tiled_detail {
+namespace numkit::m_lang::tiled_detail {
 
 inline constexpr keel::usize kMaxFrameRegs = 512;
 inline constexpr keel::usize kMaxBodyOps   = 128;
@@ -164,4 +164,4 @@ bool analyzeTiledSliceLoop(const BytecodeChunk &chunk,
                            const Value *R,
                            TiledLoopPlan &plan);
 
-} // namespace numkit::tiled_detail
+} // namespace numkit::m_lang::tiled_detail

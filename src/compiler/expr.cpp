@@ -11,7 +11,7 @@
 #include <numkit/engine/spi/stack_guard.hpp>
 #include <numkit/value/error.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 keel::u16 ChunkCompiler::compileNumber(const ASTNode *node)
 {
@@ -551,4 +551,4 @@ keel::u16 ChunkCompiler::compileUnaryOp(const ASTNode *node)
     return dst;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

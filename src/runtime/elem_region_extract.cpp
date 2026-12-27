@@ -1,11 +1,11 @@
 #include <keel/core.h>
 #include <keel/math.h>
 #include <keel/ref.h>
-#include <numkit/m_lang/m_ast.hpp>
-#include "runtime/m_dep_facts.hpp"
+#include <numkit/m_lang/ast.hpp>
+#include "runtime/dep_facts.hpp"
 
 
-namespace numkit {
+namespace numkit::m_lang {
 namespace depdetail {
 
 // ── Literal subscript → axis range (tri-state) ──────────────────────
@@ -59,13 +59,13 @@ AxisRange axisOf(const ASTNode *n)
 
 /// Record the element regions of ONE container access (`n` is the
 /// INDEX / CELL_INDEX node, `base` the container variable name).
-void recordAccess(MElemAccessMap &m, keel::StringRef base,
+void recordAccess(ElemAccessMap &m, keel::StringRef base,
                   const ASTNode *n)
 {
-    MVarRegions *vrPtr = m.get(base);
+    VarRegions *vrPtr = m.get(base);
     if (!vrPtr)
-        vrPtr = m.try_insert(keel::String::from(base), MVarRegions{}).value;
-    MVarRegions &vr = *vrPtr;
+        vrPtr = m.try_insert(keel::String::from(base), VarRegions{}).value;
+    VarRegions &vr = *vrPtr;
     // Subscripts are children[1..]; children[0] is the base. Exactly 2
     // subscripts → rect; anything else (0, 1 = linear, 3+ = N-D) → ALL
     // (v1 tracks 2-D sheets/matrices only; linear A(7) depends on the
@@ -81,7 +81,7 @@ void recordAccess(MElemAccessMap &m, keel::StringRef base,
         { vr.setAll(); return; }
     if (rows.kind == AxisRange::FULL && cols.kind == AxisRange::FULL)
         { vr.setAll(); return; }              // C(:, :) — whole var
-    MElemRegion r;
+    ElemRegion r;
     r.r0 = rows.kind == AxisRange::RANGE ? (keel::usize)rows.lo : (keel::usize)1;
     r.r1 = rows.kind == AxisRange::RANGE ? (keel::usize)rows.hi
                                          : (keel::usize)-1;
@@ -103,4 +103,4 @@ bool isSizeCallee(keel::StringRef callee)
 }
 
 }  // namespace depdetail
-}  // namespace numkit
+} // namespace numkit::m_lang

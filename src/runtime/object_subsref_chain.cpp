@@ -20,7 +20,7 @@
 #include <numkit/engine/spi/engine_impl.hpp>
 #include "vm/vm.hpp"
 
-namespace numkit {
+namespace numkit::m_lang {
 
 namespace {
 
@@ -434,7 +434,7 @@ const BytecodeChunk *ClassSystem::resolveSubsStructChunk(const Value &self, cons
     const keel::StringRef mname = isAssign ? "subsasgn" : "subsref";
     if (!cls || !(isAssign ? cls->subsasgn : cls->subsref))
         return nullptr;
-    const auto *mfp = cls->methodFns.get(mname);
+    const auto *mfp = findClassMethodFn(*cls, mname);
     if (!mfp)
         return nullptr;
     const BytecodeChunk *cc = ensureClassMethodChunk(**mfp);
@@ -465,7 +465,7 @@ keel::Array<Value> ClassSystem::evalSubsrefChain(const Value &obj, const Value &
     if (!bypassFirst && obj.isObject()) {
         if (const BuiltinClass *cls = findClass(objects::classNameRef(obj)); cls && cls->subsref) {
             const keel::usize callNout = keel::max<keel::usize>(nout, 1u);
-            if (const auto *mfp = cls->methodFns.get("subsref")) {
+            if (const auto *mfp = findClassMethodFn(*cls, "subsref")) {
                 Value callArgs[2] = {obj, S};
                 auto r = invokeClassMethod(**mfp, keel::ArrayRef<Value>(callArgs, 2), callNout);
                 keel::Array<Value> outs(callNout);
@@ -511,7 +511,7 @@ keel::Array<Value> ClassSystem::evalSubsrefChain(const Value &obj, const Value &
                     structs::setField(rem, r, "subs", getStructSubField(S, idx + r, "subs"));
                 }
                 const keel::usize callNout = keel::max<keel::usize>(nout, 1u);
-                if (const auto *mfp = cls->methodFns.get("subsref")) {
+                if (const auto *mfp = findClassMethodFn(*cls, "subsref")) {
                     Value callArgs[2] = {cur, rem};
                     auto r = invokeClassMethod(**mfp, keel::ArrayRef<Value>(callArgs, 2), callNout);
                     keel::Array<Value> outs(callNout);
@@ -598,7 +598,7 @@ Value ClassSystem::evalSubsasgnChain(Value obj, const Value &S, const Value &rhs
                     structs::setField(rem, r, "type", getStructSubField(S, sIdx + r, "type"));
                     structs::setField(rem, r, "subs", getStructSubField(S, sIdx + r, "subs"));
                 }
-                if (const auto *mfp = cls->methodFns.get("subsasgn")) {
+                if (const auto *mfp = findClassMethodFn(*cls, "subsasgn")) {
                     Value callArgs[3] = {cur, rem, rhsVal};
                     auto res = invokeClassMethod(**mfp, keel::ArrayRef<Value>(callArgs, 3), 1u);
                     return (!res.empty() && res[0].isObject()) ? keel::move(res[0]) : keel::move(cur);
@@ -690,4 +690,4 @@ keel::usize ClassSystem::evalNumArgsFromSubscript(const Value &obj, const Value 
     return 1u;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

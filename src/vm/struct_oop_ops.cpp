@@ -19,7 +19,7 @@
 #include <numkit/value/struct_ops.hpp>
 #include "vm/internal.hpp"
 
-namespace numkit::vm_exec {
+namespace numkit::m_lang::vm_exec {
 
 namespace {
 
@@ -262,4 +262,4 @@ void execCallSuperMethod(VmImpl &vm, const Instruction &I, Value *R, const Bytec
     throw Error("User error");
 }
 
-} // namespace numkit::vm_exec
+} // namespace numkit::m_lang::vm_exec

@@ -12,7 +12,7 @@ class Engine;
 class PluginContext;
 } // namespace numkit
 
-namespace numkit::lang {
+namespace numkit::m_lang::lang {
 
 // ── Per-cluster installers implemented across src/lang/*.cpp ───────────────
 void registerContainerBuiltins(PluginContext &ctx); // containers_builtins.cpp
@@ -37,4 +37,4 @@ void emitWarning(Engine &engine, keel::StringRef id, keel::StringRef msg);
 // ── Process ops internal helpers ───────────────────────────────────────────
 bool isvarname(keel::StringRef s);
 
-} // namespace numkit::lang
+} // namespace numkit::m_lang::lang

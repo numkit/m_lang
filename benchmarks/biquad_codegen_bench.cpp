@@ -65,10 +65,10 @@ BENCHMARK(BM_Biquad_Codegen_ValueIO);
 
 BiquadFn loadGeneratedBiquad()
 {
-    using namespace numkit::codegen;
+    using namespace numkit::m_lang::codegen;
     static LoadedBiquad loaded;
     if (loaded.fn != nullptr) return loaded.fn;
-    if (!aot::available()) return nullptr;
+    if (!numkit::codegen::aot::available()) return nullptr;
 
     constexpr keel::StringRef kSrcM =
         "function y = biquad(x, b0, b1, b2, a1, a2)\n"
@@ -85,7 +85,7 @@ BiquadFn loadGeneratedBiquad()
         "end\n";
 
     driver::BuildOptions opts;
-    opts.mode       = LowerMode::JitKernel;
+    opts.mode       = numkit::codegen::LowerMode::JitKernel;
     opts.exportName = keel::String::from("biquad");
     opts.paramTypes = driver::parseTypeSpec("double[], double, double, double, double, double");
     const KeelEmitResult em = driver::transpileSource(kSrcM, opts, "biquad.m");
@@ -99,8 +99,8 @@ BiquadFn loadGeneratedBiquad()
 #else
     const keel::String libPath = keel::path_join(base, "libnumkit_biquad_gen.so");
 #endif
-    if (!aot::compileToSharedLibrary(em.cppSource, libPath,
-                                     aot::defaultPluginCompileOptions(em.requiresSdk)).ok()) {
+    if (!numkit::codegen::aot::compileToSharedLibrary(em.cppSource, libPath,
+                                     numkit::codegen::aot::defaultPluginCompileOptions(em.requiresSdk)).ok()) {
         return nullptr;
     }
 

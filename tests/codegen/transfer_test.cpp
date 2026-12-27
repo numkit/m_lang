@@ -1,4 +1,4 @@
-// codegen/tests/transfer_test.cpp
+// tests/codegen/transfer_test.cpp
 //
 // Unit tests for the transfer functions in isolation (no engine): the
 // rules' shape-from-value logic and the registry's unknown-builtin
@@ -10,7 +10,7 @@
 #include <gtest/gtest.h>
 
 using numkit::ValueType;
-using namespace numkit::codegen;
+using namespace numkit::m_lang::codegen;
 
 namespace {
 TransferRegistry makeRegistry()

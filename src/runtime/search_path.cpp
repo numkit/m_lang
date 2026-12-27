@@ -2,7 +2,7 @@
 // Search path (addPath/rmPath), builtin M/class source retention, and
 // m-file cache invalidation, stale refresh, and rehash.
 #include <keel/algo.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/array.h>
 #include <keel/core.h>
 #include <keel/exception.h>
@@ -16,8 +16,8 @@
 #include <keel/smart_ptr.h>
 #include <keel/string.h>
 #include <numkit/engine/engine.hpp>
-#include <numkit/m_lang/m_lexer.hpp>
-#include <numkit/m_lang/m_parser.hpp>
+#include <numkit/m_lang/lexer.hpp>
+#include <numkit/m_lang/parser.hpp>
 #include <numkit/value/error.hpp>
 #include "common/user_function.hpp"
 #include "compiler/compiler.hpp"
@@ -28,7 +28,7 @@
 #include "runtime/mfile_resolver.hpp"
 #include <numkit/engine/spi/session_context.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 namespace {
 
@@ -228,7 +228,7 @@ bool MFileResolver::rmValidatedDirectory(keel::StringRef dir)
     return false;
 }
 
-void MRuntimeContext::adoptUserFunction(keel::StringRef name,
+void RuntimeContext::adoptUserFunction(keel::StringRef name,
                                         UserFunction uf,
                                         bool scriptScope)
 {
@@ -241,7 +241,7 @@ void MRuntimeContext::adoptUserFunction(keel::StringRef name,
     eng.bumpCallCacheEpoch();
 }
 
-void MRuntimeContext::adoptBuiltinMSource(keel::StringRef src)
+void RuntimeContext::adoptBuiltinMSource(keel::StringRef src)
 {
     Lexer lexer(src);
     Parser parser(lexer.tokenize());
@@ -296,7 +296,7 @@ void ClassSystem::adoptBuiltinClassSource(keel::StringRef src)
     }
 }
 
-void MRuntimeContext::evictUserFunction(keel::StringRef name)
+void RuntimeContext::evictUserFunction(keel::StringRef name)
 {
     userFuncs.remove(name);
     eng.funcs->clearPersistentForFunc(name);
@@ -327,8 +327,8 @@ void MFileResolver::rehashMFiles()
     // compiled functions (contradicting the "kept" promise above).
     keel::Array<keel::String> unregisteredClasses;
     for (auto [name, entry] : state_.mFileCache) {
-        mRuntime(eng_).evictUserFunction(name);
-        if (mRuntime(eng_).classes->state().classDefs.contains(name)) {
+        runtime(eng_).evictUserFunction(name);
+        if (runtime(eng_).classes->state().classDefs.contains(name)) {
             // A class loaded from `Name.m`: evicting the bare chunk above is not
             // enough — the class machinery (registry, descriptor, `Name>method`
             // chunks, qualified externals) and the bare constructor external all
@@ -336,7 +336,7 @@ void MFileResolver::rehashMFiles()
             // reference re-reads and re-registers. (mFileCache_ is still
             // populated here, so the ctor-external guard passes.)
             dropFileClassCtorExternal(name);
-            mRuntime(eng_).classes->unregisterClassDef(name);
+            runtime(eng_).classes->unregisterClassDef(name);
             unregisteredClasses.push_back(name.clone());
         } else if (entry.hasExternal) {
             dropFileClassCtorExternal(name);
@@ -397,10 +397,10 @@ void MFileResolver::refreshStaleMFiles()
     for (const auto &name : stale) {
         if (const auto *entry = state_.mFileCache.get(name)) {
             const bool hadExternal = entry->hasExternal;
-            mRuntime(eng_).evictUserFunction(name);
-            if (mRuntime(eng_).classes->state().classDefs.contains(name)) {
+            runtime(eng_).evictUserFunction(name);
+            if (runtime(eng_).classes->state().classDefs.contains(name)) {
                 dropFileClassCtorExternal(name);
-                mRuntime(eng_).classes->unregisterClassDef(name);
+                runtime(eng_).classes->unregisterClassDef(name);
                 evictedClasses.push_back(name.clone());
             } else if (hadExternal) {
                 dropFileClassCtorExternal(name);
@@ -417,10 +417,10 @@ void MFileResolver::refreshStaleMFiles()
 void MFileResolver::reloadEvictedClassBases(keel::ArrayRef<keel::String> bases)
 {
     for (const auto &base : bases) {
-        if (mRuntime(eng_).classes->findClass(base))
+        if (runtime(eng_).classes->findClass(base))
             continue; // already pulled back in by an earlier base's reload
         bool hasLiveDependent = false;
-        for (auto [cn, desc] : mRuntime(eng_).classes->state().classDefs) {
+        for (auto [cn, desc] : runtime(eng_).classes->state().classDefs) {
             keel::unused(cn);
             if (keel::find(desc->superclasses.begin(), desc->superclasses.end(), base)
                 != desc->superclasses.end()) {
@@ -433,4 +433,4 @@ void MFileResolver::reloadEvictedClassBases(keel::ArrayRef<keel::String> bases)
     }
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

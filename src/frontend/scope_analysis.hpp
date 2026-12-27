@@ -9,9 +9,9 @@
 #include <keel/hash_set.h>
 #include <keel/ref.h>
 #include <keel/string.h>
-#include <numkit/m_lang/m_ast.hpp>
+#include <numkit/m_lang/ast.hpp>
 
-namespace numkit::scope {
+namespace numkit::m_lang::scope {
 
 inline bool isPseudoScopeVar(keel::StringRef name) noexcept
 {
@@ -152,4 +152,4 @@ inline void scanBodyLexical(const ASTNode *node,
         scanBodyLexical(node->elseBranch.get(), assigned, identifiers, ownGlobPers);
 }
 
-} // namespace numkit::scope
+} // namespace numkit::m_lang::scope

@@ -1,4 +1,4 @@
-// src/engine/eval_driver.hpp
+// src/runtime/eval_driver.hpp
 //
 // Execution, compilation, callable resolution, and workspace/frame sync driver
 // coordinated over EngineImpl subsystems.
@@ -15,13 +15,16 @@
 #include <numkit/engine/engine.hpp>
 
 namespace numkit {
-
 class Environment;
-struct ASTNode;
-struct BytecodeChunk;
 struct EngineImpl;
+} // namespace numkit
+
+namespace numkit::m_lang {
+
 struct UserFunction;
 
+struct ASTNode;
+struct BytecodeChunk;
 struct ResolvedCallable
 {
     enum class Kind : keel::u8 { None, UserFunc, External, ClassCtor };
@@ -127,4 +130,4 @@ private:
     EngineImpl &eng_;
 };
 
-} // namespace numkit
+} // namespace numkit::m_lang

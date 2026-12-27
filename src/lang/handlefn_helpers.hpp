@@ -23,7 +23,7 @@
 #include <numkit/value/object.hpp>
 #include <numkit/value/struct_ops.hpp>
 
-namespace numkit::lang::detail::handlefn {
+namespace numkit::m_lang::lang::detail::handlefn {
 
 using ::numkit::Engine;
 
@@ -197,4 +197,4 @@ inline keel::Array<Value> evalHandleWithErrorHandler(Engine &eng,
     }
 }
 
-} // namespace numkit::lang::detail::handlefn
+} // namespace numkit::m_lang::lang::detail::handlefn

@@ -3,7 +3,7 @@
 // Workspace & MAT-file inspection builtins (`who`, `whos`).
 
 #include <keel/algo.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/arena.h>
 #include <keel/array.h>
 #include <keel/core.h>
@@ -26,7 +26,7 @@
 #include <numkit/value/cell_ops.hpp>
 #include <numkit/value/struct_ops.hpp>
 
-namespace numkit::lang {
+namespace numkit::m_lang::lang {
 
 namespace {
 
@@ -263,7 +263,7 @@ void rt_who(keel::ArrayRef<Value> args, keel::usize nargout,
 {
     argcheck::checkNargout(nargout, 1u, "who");
     auto *env = ctx.env;
-    mRuntime(coreEngine(ctx)).eval->syncFrameToEnv(env);
+    runtime(coreEngine(ctx)).eval->syncFrameToEnv(env);
 
     if (!args.empty() && args[0].isText() && args[0].toString() == "-file") {
         auto vars = inspectFilteredMatVars(args, "who", "numkit:who:badFile", ctx);
@@ -320,7 +320,7 @@ void rt_whos(keel::ArrayRef<Value> args, keel::usize nargout,
 {
     argcheck::checkNargout(nargout, 1u, "whos");
     auto *env = ctx.env;
-    mRuntime(coreEngine(ctx)).eval->syncFrameToEnv(env);
+    runtime(coreEngine(ctx)).eval->syncFrameToEnv(env);
 
     if (!args.empty() && args[0].isText() && args[0].toString() == "-file") {
         auto *mr = ctx.engine->allocator();
@@ -397,4 +397,4 @@ void registerWorkspaceInspectRuntime(Engine &engine)
     engine.registerFunction("whos", &rt_whos);
 }
 
-} // namespace numkit::lang
+} // namespace numkit::m_lang::lang

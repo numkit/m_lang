@@ -1,20 +1,21 @@
-// tests/gtest/engine_runtime_test.cpp
+// tests/engine_runtime_test.cpp
 // Pure L2 engine + language runtime unit tests (links ONLY numkit_engine).
 
 #include <gtest/gtest.h>
 #include <keel/core.h>
 #include <keel/fs.h>
 #include <keel/time.h>
-#include <numkit/m_lang/m_ast.hpp>
+#include <numkit/m_lang/ast.hpp>
 #include <numkit/engine/debug_session.hpp>
 #include <numkit/engine/engine.hpp>
-#include <numkit/m_lang/m_lang.hpp>
+#include <numkit/m_lang/lang.hpp>
 #include <numkit/m_lang/fusion_rule.hpp>
 #include <numkit/engine/reactive_session.hpp>
 #include <numkit/value/cell_ops.hpp>
 #include <numkit/value/struct_ops.hpp>
 
 using namespace numkit;
+using namespace numkit::m_lang;
 
 namespace {
 

@@ -1,6 +1,6 @@
-// src/runtime/m_debug_backend.cpp
-// MDebugSessionBackend implementing IDebugSessionBackend for .m code.
-#include "runtime/m_runtime.hpp"
+// src/runtime/debug_backend.cpp
+// DebugSessionBackend implementing IDebugSessionBackend for .m code.
+#include "runtime/runtime.hpp"
 #include "common/bytecode.hpp"
 #include "compiler/compiler.hpp"
 #include "runtime/eval_driver.hpp"
@@ -14,7 +14,7 @@
 #include <numkit/engine/spi/environment.hpp>
 #include <numkit/value/error.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 namespace {
 void captureMDebugError(const Error *mle, keel::StringRef msg, Engine &eng, DebugErrorState &err)
@@ -86,10 +86,10 @@ void bindMVMFrameImpl(VM &vm, keel::usize depthFromTop, DebugFrameBinding &out)
     out.hiddenNames.insert(keel::String::from("end"));
 }
 
-class MDebugSessionBackend final : public IDebugSessionBackend
+class DebugSessionBackend final : public IDebugSessionBackend
 {
 public:
-    explicit MDebugSessionBackend(MRuntimeContext &ctx)
+    explicit DebugSessionBackend(RuntimeContext &ctx)
         : ctx_(ctx), chunk_(keel::make_unique<BytecodeChunk>())
     {}
 
@@ -268,7 +268,7 @@ public:
     }
 
 private:
-    MRuntimeContext &ctx_;
+    RuntimeContext &ctx_;
     keel::UniquePtr<BytecodeChunk> chunk_;
     ASTNodePtr ast_;
 };
@@ -280,9 +280,9 @@ void bindMVMFrame(VM &vm, keel::usize depthFromTop, DebugFrameBinding &out)
     bindMVMFrameImpl(vm, depthFromTop, out);
 }
 
-keel::UniquePtr<IDebugSessionBackend> createMDebugSessionBackend(MRuntimeContext &ctx)
+keel::UniquePtr<IDebugSessionBackend> createMDebugSessionBackend(RuntimeContext &ctx)
 {
-    return keel::make_unique<MDebugSessionBackend>(ctx);
+    return keel::make_unique<DebugSessionBackend>(ctx);
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

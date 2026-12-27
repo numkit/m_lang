@@ -1,4 +1,4 @@
-// tests/gtest/engine_architecture_test.cpp
+// tests/engine_architecture_test.cpp
 // Architectural contract & regression suite for sealed Engine / DebugSession /
 // ReactiveSession facades, stateless reentrant compilation, session isolation,
 // and deterministic handle GC.
@@ -10,13 +10,14 @@
 #include <keel/string.h>
 #include <numkit/engine/debug_session.hpp>
 #include <numkit/engine/engine.hpp>
-#include <numkit/m_lang/m_lang.hpp>
-#include <numkit/m_lang/m_lexer.hpp>
-#include <numkit/m_lang/m_parser.hpp>
+#include <numkit/m_lang/lang.hpp>
+#include <numkit/m_lang/lexer.hpp>
+#include <numkit/m_lang/parser.hpp>
 #include <numkit/engine/plugin_loader.hpp>
 #include <numkit/engine/reactive_session.hpp>
 
 using namespace numkit;
+using namespace numkit::m_lang;
 
 namespace {
 

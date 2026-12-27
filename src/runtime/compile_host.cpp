@@ -1,6 +1,6 @@
-// src/engine/compile_host.cpp
+// src/runtime/compile_host.cpp
 #include <keel/core.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include "runtime/compile_host.hpp"
 #include "common/user_function.hpp"
 #include "runtime/class_system.hpp"
@@ -12,7 +12,7 @@
 #include <numkit/engine/spi/session_context.hpp>
 #include <numkit/engine/engine.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 keel::Allocator *EngineCompileHost::allocator() const noexcept
 {
@@ -62,12 +62,12 @@ bool EngineCompileHost::hasFunction(keel::StringRef name) const
 
 bool EngineCompileHost::hasCallableName(keel::StringRef name) const
 {
-    return mRuntime(eng_).hasCallableName(name);
+    return runtime(eng_).hasCallableName(name);
 }
 
 bool EngineCompileHost::isKnownLeafName(keel::StringRef name) const
 {
-    return mRuntime(eng_).mfiles->isKnownLeafName(name);
+    return runtime(eng_).mfiles->isKnownLeafName(name);
 }
 
 bool EngineCompileHost::hasExternalFunction(keel::StringRef name) const
@@ -77,24 +77,24 @@ bool EngineCompileHost::hasExternalFunction(keel::StringRef name) const
 
 bool EngineCompileHost::hasBuiltinClass(keel::StringRef name) const
 {
-    return mRuntime(eng_).classes->findClass(name) != nullptr;
+    return runtime(eng_).classes->findClass(name) != nullptr;
 }
 
 bool EngineCompileHost::hasBuiltinClassCtor(keel::StringRef name) const
 {
-    const BuiltinClass *kls = mRuntime(eng_).classes->findClass(name);
+    const BuiltinClass *kls = runtime(eng_).classes->findClass(name);
     return kls && kls->construct;
 }
 
 bool EngineCompileHost::hasClassCtor(keel::StringRef name) const
 {
-    return mRuntime(eng_).classes->classCtor(name) != nullptr;
+    return runtime(eng_).classes->classCtor(name) != nullptr;
 }
 
 bool EngineCompileHost::hasOrLoadUserFunctionInWorkspace(keel::StringRef name)
 {
     auto &ei = engineImpl(eng_);
-    return mRuntime(ei).mfiles->lookupUserFunction(name, &ei.session->workspaceEnv()) != nullptr;
+    return runtime(ei).mfiles->lookupUserFunction(name, &ei.session->workspaceEnv()) != nullptr;
 }
 
 bool EngineCompileHost::isVarDeclCommand(keel::StringRef name) const
@@ -116,22 +116,22 @@ bool EngineCompileHost::isDebugActive() const noexcept
 
 bool EngineCompileHost::fusionEnabled() const
 {
-    return mRuntime(eng_).fusionEnabled();
+    return runtime(eng_).fusionEnabled();
 }
 
 const keel::Array<FusionRule> &EngineCompileHost::fusionRules() const
 {
-    return mRuntime(eng_).fusionRules;
+    return runtime(eng_).fusionRules;
 }
 
 keel::Optional<TreeFusionMatch> EngineCompileHost::tryMatchTreeFusion(const ASTNode *node) const
 {
-    return mRuntime(eng_).tryMatchTreeFusion(node);
+    return runtime(eng_).tryMatchTreeFusion(node);
 }
 
 void EngineCompileHost::captureCurrentOrigin(UserFunction &uf) const
 {
-    mRuntime(eng_).captureScriptOrigin(uf);
+    runtime(eng_).captureScriptOrigin(uf);
 }
 
 bool EngineCompileHost::inScriptScope() const noexcept
@@ -173,12 +173,12 @@ void EngineCompileHost::publishCurrentScopeChunk(keel::String name,
 
 void EngineCompileHost::adoptUserFunction(keel::StringRef name, UserFunction uf, bool scriptScope)
 {
-    mRuntime(eng_).adoptUserFunction(name, keel::move(uf), scriptScope);
+    runtime(eng_).adoptUserFunction(name, keel::move(uf), scriptScope);
 }
 
 void EngineCompileHost::registerClassDef(const ASTNode *classNode)
 {
-    mRuntime(eng_).classes->registerClassDef(classNode);
+    runtime(eng_).classes->registerClassDef(classNode);
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

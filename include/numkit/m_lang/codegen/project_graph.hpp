@@ -1,5 +1,5 @@
 #pragma once
-// numkit/codegen/project_graph.hpp
+// include/numkit/m_lang/codegen/project_graph.hpp
 //
 // Multi-file project discovery and call-graph loader for the codegen pipeline.
 // Discovers helper .m files and classdef files along search paths, parses all
@@ -10,7 +10,7 @@
 #include <numkit/m_lang/codegen/monomorphize.hpp>
 #include <numkit/m_lang/codegen/transfer.hpp>
 
-#include <numkit/m_lang/m_ast.hpp>
+#include <numkit/m_lang/ast.hpp>
 
 #include <keel/array.h>
 #include <keel/core.h>
@@ -19,7 +19,7 @@
 #include <keel/smart_ptr.h>
 #include <keel/string.h>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 enum class EntryKind : keel::u8 {
     Function,
@@ -113,4 +113,4 @@ ProjectGraph buildProjectGraphFromSource(keel::StringRef source,
                                          keel::StringRef virtualName = "<source>",
                                          const ProjectOptions &opts = {});
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

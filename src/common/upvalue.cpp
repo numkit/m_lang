@@ -3,7 +3,7 @@
 #include "common/upvalue.hpp"
 #include <numkit/engine/spi/environment.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 Value UpvaluePayload::read() const
 {
@@ -39,4 +39,4 @@ void UpvaluePayload::write(Value v)
     value = keel::move(v);
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

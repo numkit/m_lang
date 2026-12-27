@@ -13,7 +13,7 @@
 #include <numkit/value/struct_ops.hpp>
 #include <numkit/value/tensor_ops.hpp>
 
-namespace numkit::vm_kernels {
+namespace numkit::m_lang::vm_kernels {
 
 
 void catOp(VmHost &host, CallEnvRef callEnv, const Instruction &I, Value *R, const BytecodeChunk &chunk)
@@ -380,5 +380,5 @@ bool slice2DBinOpSet(VmHost &host, const Instruction &I, Value *R)
                 }
                 return false;
 }
-} // namespace numkit::vm_kernels
+} // namespace numkit::m_lang::vm_kernels
 

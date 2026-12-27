@@ -11,7 +11,7 @@
 #include <keel/small_array.h>
 #include "vm/tiled_internal.hpp"
 
-namespace numkit::tiled_detail {
+namespace numkit::m_lang::tiled_detail {
 
 bool analyzeTiledSliceLoop(const BytecodeChunk &chunk,
                            const Instruction *forInitIp,
@@ -598,4 +598,4 @@ bool analyzeTiledSliceLoop(const BytecodeChunk &chunk,
     return true;
 }
 
-} // namespace numkit::tiled_detail
+} // namespace numkit::m_lang::tiled_detail

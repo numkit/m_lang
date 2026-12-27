@@ -1,4 +1,4 @@
-// codegen/src/ir/ir_driver.cpp — worklist monomorphization & project lowering.
+// src/codegen/ir/ir_driver.cpp — worklist monomorphization & project lowering.
 
 #include "ir_internal.hpp"
 
@@ -7,7 +7,7 @@
 #include <keel/format.h>
 #include <keel/fs.h>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 namespace ir_detail {
 
@@ -209,7 +209,7 @@ void lowerOneSpec(ModuleLoweringState &ms, const SpecRequest &req)
     for (keel::usize i = nPassed; i < req.fnDef->paramNames.size(); ++i) {
         const keel::StringRef pn = req.fnDef->paramNames[i];
         if (pn.empty() || ctx.decls.contains(pn)) continue;
-        const InferredType defT = (ms.mod.mode == LowerMode::PureKeel)
+        const InferredType defT = (ms.mod.mode == numkit::codegen::LowerMode::PureKeel)
                                       ? InferredType::scalar(ValueType::DOUBLE)
                                       : InferredType::dynamic();
         ctx.decls.put(keel::String::from(pn), defT);
@@ -267,7 +267,7 @@ void lowerOneSpec(ModuleLoweringState &ms, const SpecRequest &req)
 
 IrModule lowerProjectToIr(const ProjectGraph &project,
                           keel::ArrayRef<InferredType> entryParamTypes,
-                          LowerMode mode)
+                          numkit::codegen::LowerMode mode)
 {
     IrModule mod;
     mod.mode       = mode;
@@ -328,7 +328,7 @@ IrModule lowerProjectToIr(const ProjectGraph &project,
         ++cursor;
     }
 
-    if (mode == LowerMode::PureKeel && mod.requiresSdk) {
+    if (mode == numkit::codegen::LowerMode::PureKeel && mod.requiresSdk) {
         const keel::StringRef first = mod.sdkReasons.empty()
                                           ? keel::StringRef("dynamic construct")
                                           : mod.sdkReasons[0u].as_ref();
@@ -339,4 +339,4 @@ IrModule lowerProjectToIr(const ProjectGraph &project,
     return mod;
 }
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

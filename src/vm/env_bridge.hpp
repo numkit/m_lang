@@ -14,13 +14,16 @@
 #include <numkit/value/value.hpp>
 
 namespace numkit {
-struct CallFrame;
 class Environment;
+} // namespace numkit
+
+namespace numkit::m_lang {
+struct CallFrame;
 struct VmFiber;
 struct VmImpl;
-}
+} // namespace numkit::m_lang
 
-namespace numkit::vm_env {
+namespace numkit::m_lang::vm_env {
 
 // Scope & workspace sync (env_sync.cpp)
 bool whoVisible(const VmHost &host, keel::StringRef name, const BytecodeChunk &chunk);
@@ -68,4 +71,4 @@ void execExistVar(VmImpl &vm, const Instruction &I, Value *R,
 bool execAssertDef(VmImpl &vm, const Instruction &I, Value *&R,
                    CallFrame &frame, const Instruction *ip, const BytecodeChunk &chunk);
 
-} // namespace numkit::vm_env
+} // namespace numkit::m_lang::vm_env

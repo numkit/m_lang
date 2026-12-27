@@ -1,7 +1,7 @@
 // modules/numkit/src/engine/engine_events.cpp
 // Handle event runtime: event.EventData, event.listener, addlistener, and notify.
 #include <keel/algo.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/array.h>
 #include <keel/core.h>
 #include <keel/format.h>
@@ -21,7 +21,7 @@
 #include <numkit/engine/spi/runtime_utils.hpp>
 #include <numkit/engine/spi/session_context.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 namespace {
 
@@ -133,7 +133,7 @@ void eventIsValidMethod(Value &self, keel::ArrayRef<Value>, keel::usize,
 void eventDataDeleteMethod(Value &self, keel::ArrayRef<Value>, keel::usize,
                            keel::MutArrayRef<Value> outs, CallContext &ctx)
 {
-    mRuntime(coreEngine(ctx)).classes->deleteHandleObject(self);
+    runtime(coreEngine(ctx)).classes->deleteHandleObject(self);
     if (!outs.empty())
         outs[0] = Value();
 }
@@ -324,7 +324,7 @@ void registerEventAndLegacyBuiltins(EngineImpl &eng_)
         return makeHandleInstance("event.EventData", ctx.engine->allocator());
     };
     installHandleBaseOps(ed, &eventDataDeleteMethod);
-    mRuntime(eng_).classes->registerClassIfAbsent(keel::move(ed));
+    runtime(eng_).classes->registerClassIfAbsent(keel::move(ed));
 
     BuiltinClass el;
     el.name = keel::String::from("event.listener");
@@ -333,7 +333,7 @@ void registerEventAndLegacyBuiltins(EngineImpl &eng_)
     el.propNames.push_back(keel::String::from("Callback"));
     el.propNames.push_back(keel::String::from("Enabled"));
     installHandleBaseOps(el, &listenerDeleteMethod);
-    mRuntime(eng_).classes->registerClassIfAbsent(keel::move(el));
+    runtime(eng_).classes->registerClassIfAbsent(keel::move(el));
 
     eng_.funcs->registerFunctionIfAbsent("addlistener", &builtinAddListener);
     eng_.funcs->registerFunctionIfAbsent("notify", &builtinNotify);
@@ -360,11 +360,11 @@ void registerEventAndLegacyBuiltins(EngineImpl &eng_)
             throw Error("class: second argument must be a class name.",
                         0, 0, "class", "", "numkit:class:InvalidClassName");
         if (!outs.empty())
-            outs[0] = mRuntime(coreEngine(ctx)).classes->constructLegacyObject(args[0], args[1].asStringRef());
+            outs[0] = runtime(coreEngine(ctx)).classes->constructLegacyObject(args[0], args[1].asStringRef());
     };
     fstate.externalFuncs.put(keel::String::from("class"),
                              keel::make_arc<ExternalFunc>(keel::move(wrappedClass)));
     eng_.bumpCallCacheEpoch();
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

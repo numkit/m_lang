@@ -1,4 +1,4 @@
-// include/numkit/engine/m_ast.hpp
+// include/numkit/m_lang/ast.hpp
 #pragma once
 #include <keel/array.h>
 #include <keel/core.h>
@@ -6,7 +6,7 @@
 #include <keel/string.h>
 #include <numkit/value/value_type.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 enum class NodeType {
     NUMBER_LITERAL,
@@ -143,4 +143,4 @@ keel::String tryBuildQualifiedName(const ASTNode *node,
 // Returns empty StringRef for scripts.
 keel::StringRef primaryEntryPointOfAst(const ASTNode *ast) noexcept;
 
-} // namespace numkit
+} // namespace numkit::m_lang

@@ -19,7 +19,7 @@
 #include <numkit/value/struct_ops.hpp>
 #include "vm/internal.hpp"
 
-namespace numkit::vm_exec {
+namespace numkit::m_lang::vm_exec {
 
 bool tryBinaryOpFrame(VmImpl &vm, keel::u16 dst, OpCode op, keel::u16 lhsReg, keel::u16 rhsReg,
                       CallFrame &frame, const Instruction *ip)
@@ -299,4 +299,4 @@ bool execFieldSet(VmImpl &vm, keel::u16 objReg, keel::u16 valReg, keel::StringRe
     return false;
 }
 
-} // namespace numkit::vm_exec
+} // namespace numkit::m_lang::vm_exec

@@ -11,7 +11,7 @@
 #include "vm/vm_impl.hpp"
 #include <numkit/value/error.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 namespace {
 
@@ -209,4 +209,4 @@ bool VmImpl::pushRunScriptFrame(keel::StringRef userPath, keel::usize nargout,
     return true;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

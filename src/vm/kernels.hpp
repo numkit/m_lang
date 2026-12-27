@@ -10,10 +10,13 @@
 
 namespace numkit {
 class Environment;
-struct ForState;
-}
+} // namespace numkit
 
-namespace numkit::vm_kernels {
+namespace numkit::m_lang {
+struct ForState;
+} // namespace numkit::m_lang
+
+namespace numkit::m_lang::vm_kernels {
 
 struct CallEnvRef
 {
@@ -71,4 +74,4 @@ bool tryTiledSliceLoop(VmHost &host, const BytecodeChunk &chunk,
                        const Instruction *forInitIp, const Instruction &forInitInstr,
                        keel::f64 start, keel::f64 step, keel::usize count, Value *R);
 
-} // namespace numkit::vm_kernels
+} // namespace numkit::m_lang::vm_kernels

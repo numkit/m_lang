@@ -8,14 +8,13 @@
 #include <keel/hash_map.h>
 #include <keel/smart_ptr.h>
 #include <keel/string.h>
-#include <numkit/m_lang/m_ast.hpp>
+#include <numkit/m_lang/ast.hpp>
 #include "common/bytecode.hpp"
 #include "compiler/compile_host.hpp"
 
-namespace numkit {
+namespace numkit::m_lang {
 
 struct UserFunction;
-
 struct CompileContext
 {
     const CompileScopeView *inheritedScope = nullptr;
@@ -72,4 +71,4 @@ private:
     CompileHost &host_;
 };
 
-} // namespace numkit
+} // namespace numkit::m_lang

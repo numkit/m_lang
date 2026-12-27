@@ -1,5 +1,5 @@
 #pragma once
-// codegen/src/ir/ir_internal.hpp — shared state and helpers for src/ir/*.cpp.
+// src/codegen/ir/ir_internal.hpp — shared state and helpers for src/ir/*.cpp.
 
 #include <numkit/m_lang/codegen/ir.hpp>
 
@@ -7,7 +7,7 @@
 #include <keel/hash_map.h>
 #include <keel/string.h>
 
-namespace numkit::codegen::ir_detail {
+namespace numkit::m_lang::codegen::ir_detail {
 
 struct SpecRequest {
     const ASTNode            *fnDef = nullptr;
@@ -89,4 +89,4 @@ void collectFreeVarsInAst(const ASTNode &node,
 
 void optimizeModuleLoops(IrModule &mod);
 
-} // namespace numkit::codegen::ir_detail
+} // namespace numkit::m_lang::codegen::ir_detail

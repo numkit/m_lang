@@ -1,8 +1,8 @@
-// codegen/src/rt_sdk.cpp — thread-safe per-instance SdkSession (local Engine).
+// src/codegen/rt_sdk.cpp — thread-safe per-instance SdkSession (local Engine).
 
 #include <numkit/m_lang/codegen/jit.hpp>
 #include <numkit/m_lang/codegen/rt_sdk.hpp>
-#include <numkit/m_lang/m_lang.hpp>
+#include <numkit/m_lang/lang.hpp>
 
 #include <numkit/engine/engine.hpp>
 #include <numkit/engine/plugin_loader.hpp>
@@ -15,7 +15,7 @@
 #include <keel/fs.h>
 #include <keel/sync.h>
 
-namespace numkit::codegen::rt {
+namespace numkit::m_lang::codegen::rt {
 
 namespace {
 
@@ -244,7 +244,7 @@ keel::Array<Value> SdkSession::callMulti(keel::StringRef name, keel::ArrayRef<Va
 Value SdkSession::getField(const Value &target, keel::StringRef name)
 {
     if (!target.isObject())
-        return rt::getField(target, name);
+        return numkit::codegen::rt::getField(target, name);
     keel::LockGuard<keel::Mutex> lock(impl_->mu);
     Engine &eng = *impl_->engine;
     eng.setVariable("__numkit_sdk_obj", target);
@@ -263,7 +263,7 @@ Value SdkSession::getField(const Value &target, keel::StringRef name)
 void SdkSession::setField(Value &target, keel::StringRef name, const Value &val)
 {
     if (!target.isObject()) {
-        rt::setField(target, name, val);
+        numkit::codegen::rt::setField(target, name, val);
         return;
     }
     keel::LockGuard<keel::Mutex> lock(impl_->mu);
@@ -283,7 +283,7 @@ Value SdkSession::fieldCallOrIndex(const Value &target, keel::StringRef name,
                                    keel::ArrayRef<Value> args, bool voidCall)
 {
     if (!target.isObject()) {
-        const Value fv = rt::getField(target, name);
+        const Value fv = numkit::codegen::rt::getField(target, name);
         return indexOrCall(fv, args);
     }
     keel::LockGuard<keel::Mutex> lock(impl_->mu);
@@ -320,7 +320,7 @@ Value SdkSession::indexOrCall(const Value &target, keel::ArrayRef<Value> subs)
         keel::LockGuard<keel::Mutex> lock(impl_->mu);
         return impl_->engine->callFunctionHandle(target, subs, &impl_->engine->workspaceEnv());
     }
-    return rt::indexGet(target, subs);
+    return numkit::codegen::rt::indexGet(target, subs);
 }
 
 Value SdkSession::eval(keel::StringRef code)
@@ -329,4 +329,4 @@ Value SdkSession::eval(keel::StringRef code)
     return impl_->engine->eval(code, /*suppressTopLevelDisplay=*/true);
 }
 
-} // namespace numkit::codegen::rt
+} // namespace numkit::m_lang::codegen::rt

@@ -14,7 +14,7 @@
 #include "vm/internal.hpp"
 #include "vm/kernels.hpp"
 
-namespace numkit::vm_kernels {
+namespace numkit::m_lang::vm_kernels {
 
 
 static bool mapDoubleBinOp(OpCode op, bool hasScalarOperand, bool rhsIsScalar,
@@ -489,4 +489,4 @@ bool tryVectorMulAddSub(Value &dst, bool isPlus, bool isElemwise,
 }
 
 
-} // namespace numkit::vm_kernels
+} // namespace numkit::m_lang::vm_kernels

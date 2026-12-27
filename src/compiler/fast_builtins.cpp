@@ -10,7 +10,7 @@
 #include <numkit/engine/spi/stack_guard.hpp>
 #include <numkit/value/error.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 // ============================================================
 // Builtin ID resolution (compile-time)
@@ -468,4 +468,4 @@ keel::i32 ChunkCompiler::tryCompilePairedPermuteCall(const ASTNode *node, keel::
     return -1;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

@@ -17,7 +17,7 @@
 #include <numkit/value/value.hpp>
 #include <numkit/value/struct_ops.hpp>
 
-namespace numkit::lang {
+namespace numkit::m_lang::lang {
 
 namespace {
 
@@ -276,4 +276,4 @@ void registerDebugBuiltins(Engine &engine)
     engine.registerFunction("dbquit",   &rt_dbquit);
 }
 
-} // namespace numkit::lang
+} // namespace numkit::m_lang::lang

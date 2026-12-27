@@ -1,11 +1,11 @@
-// codegen/src/emit/emit_expr.cpp — Typed IR expression -> pure-keel C++20.
+// src/codegen/emit/emit_expr.cpp — Typed IR expression -> pure-keel C++20.
 
 #include "emit_internal.hpp"
 
 #include <keel/format.h>
 #include <keel/math.h>
 
-namespace numkit::codegen::emit_detail {
+namespace numkit::m_lang::codegen::emit_detail {
 
 keel::String escapeCppString(keel::StringRef raw)
 {
@@ -519,4 +519,4 @@ keel::String emitDynFieldCallOrIndex(const IrExpr &ex, EmitCtx &ctx, bool voidCa
         bTmp, tTmp, escapeCppString(ex.strVal), sArr, structSubs, bTmp, sArr, nSubs);
 }
 
-} // namespace numkit::codegen::emit_detail
+} // namespace numkit::m_lang::codegen::emit_detail

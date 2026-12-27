@@ -1,25 +1,25 @@
 #include <keel/core.h>
 #include <keel/algo.h>
 #include <keel/array.h>
-#include "runtime/m_dep_facts.hpp"
+#include "runtime/dep_facts.hpp"
 
 
-namespace numkit {
+namespace numkit::m_lang {
 
 namespace depdetail {
 struct AxisRange;
-void recordAccess(MElemAccessMap &m, keel::StringRef base,
+void recordAccess(ElemAccessMap &m, keel::StringRef base,
                   const ASTNode *n);
 bool isSizeCallee(keel::StringRef callee);
 }  // namespace depdetail
 
 namespace {
 
-MVarRegions &getOrInsertRegions(MElemAccessMap &m, keel::StringRef key)
+VarRegions &getOrInsertRegions(ElemAccessMap &m, keel::StringRef key)
 {
-    if (MVarRegions *p = m.get(key))
+    if (VarRegions *p = m.get(key))
         return *p;
-    return *m.try_insert(keel::String::from(key), MVarRegions{}).value;
+    return *m.try_insert(keel::String::from(key), VarRegions{}).value;
 }
 
 void insertName(keel::HashSet<keel::String> &s, keel::StringRef name)
@@ -42,7 +42,7 @@ void mergeNames(keel::HashSet<keel::String> &dst,
 // values: mark [0..w] dirty. Worst case this degrades to a full
 // prefix re-run — the documented wildcard contract (correct over
 // fast); scripts without wildcards keep their precise skipping.
-keel::Array<keel::usize> closeDirtySet(const keel::Array<MStatementFacts> &facts,
+keel::Array<keel::usize> closeDirtySet(const keel::Array<StatementFacts> &facts,
                                        keel::ArrayRef<char> marked)
 {
     keel::Array<char> dirty(marked);
@@ -56,10 +56,10 @@ keel::Array<keel::usize> closeDirtySet(const keel::Array<MStatementFacts> &facts
 }
 
 // Merge region-access maps (statement facts accumulate RHS + LHS).
-void mergeAccess(MElemAccessMap &dst, const MElemAccessMap &src)
+void mergeAccess(ElemAccessMap &dst, const ElemAccessMap &src)
 {
     for (auto [k, v] : src) {
-        MVarRegions &d = getOrInsertRegions(dst, k);
+        VarRegions &d = getOrInsertRegions(dst, k);
         if (v.all)
             d.setAll();
         for (const auto &r : v.rects)
@@ -71,7 +71,7 @@ void mergeAccess(MElemAccessMap &dst, const MElemAccessMap &src)
 struct ReadCollector {
     keel::HashSet<keel::String> reads;
     bool wildcard = false;   // eval/feval/assignin/clear or unresolved
-    MElemAccessMap elemReads; // fine-grained rvalue regions (B1)
+    ElemAccessMap elemReads; // fine-grained rvalue regions (B1)
 
     void expr(const ASTNode *n)
     {
@@ -184,9 +184,9 @@ bool isOpaqueStatement(const ASTNode *s)
     }
 }
 
-MStatementFacts factsFor(const ASTNode *s)
+StatementFacts factsFor(const ASTNode *s)
 {
-    MStatementFacts f;
+    StatementFacts f;
     if (!s)
         return f;
     if (isOpaqueStatement(s)) {
@@ -277,8 +277,8 @@ MStatementFacts factsFor(const ASTNode *s)
         if (e && (e->type == NodeType::CALL
                   || e->type == NodeType::COMMAND_CALL
                   || e->type == NodeType::IDENTIFIER)) {
-            insertName(f.reads, kMFigureStateVar);
-            insertName(f.writes, kMFigureStateVar);
+            insertName(f.reads, kFigureStateVar);
+            insertName(f.writes, kFigureStateVar);
         }
         return f;
     }
@@ -299,8 +299,8 @@ MStatementFacts factsFor(const ASTNode *s)
         f.wildcardReads = rc.wildcard;
         if (s->type == NodeType::CALL
             || s->type == NodeType::COMMAND_CALL) {
-            insertName(f.reads, kMFigureStateVar);
-            insertName(f.writes, kMFigureStateVar);
+            insertName(f.reads, kFigureStateVar);
+            insertName(f.writes, kFigureStateVar);
         }
         return f;
     }
@@ -309,14 +309,14 @@ MStatementFacts factsFor(const ASTNode *s)
 
 }  // namespace
 
-keel::Array<MStatementFacts> computeStatementFacts(const ASTNode *program)
+keel::Array<StatementFacts> computeStatementFacts(const ASTNode *program)
 {
-    keel::Array<MStatementFacts> out;
+    keel::Array<StatementFacts> out;
     keel::discard(&closeDirtySet);
     if (!program)
         return out;
     for (const auto &s : program->children) {
-        MStatementFacts sf = factsFor(s.get());
+        StatementFacts sf = factsFor(s.get());
         if (s && (s->type == NodeType::FUNCTION_DEF || s->type == NodeType::CLASSDEF_DEF))
             sf.isDefinition = true;
         out.push_back(keel::move(sf));
@@ -325,7 +325,7 @@ keel::Array<MStatementFacts> computeStatementFacts(const ASTNode *program)
 }
 
 
-keel::Array<ReactiveStatementFacts> toReactiveFacts(keel::ArrayRef<MStatementFacts> in)
+keel::Array<ReactiveStatementFacts> toReactiveFacts(keel::ArrayRef<StatementFacts> in)
 {
     keel::Array<ReactiveStatementFacts> out;
     out.reserve(in.size());
@@ -352,4 +352,4 @@ keel::Array<ReactiveStatementFacts> toReactiveFacts(keel::ArrayRef<MStatementFac
     }
     return out;
 }
-} // namespace numkit
+} // namespace numkit::m_lang

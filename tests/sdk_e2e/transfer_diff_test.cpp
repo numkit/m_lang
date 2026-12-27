@@ -1,4 +1,4 @@
-// codegen/tests/transfer_diff_test.cpp
+// tests/sdk_e2e/transfer_diff_test.cpp
 //
 // Differential validator for the transfer functions: for each case, run
 // the REAL builtin through the engine and check that the transfer
@@ -21,7 +21,7 @@
 #include <vector>
 
 using numkit::ValueType;
-using namespace numkit::codegen;
+using namespace numkit::m_lang::codegen;
 
 class TransferDiff : public ::testing::Test
 {

@@ -1,6 +1,7 @@
 // src/vm/call_named.cpp
 // Tier 3 VM named-call single-output & multi-output dispatch executors.
 #include <keel/array.h>
+#include "common/user_function.hpp"
 #include <keel/core.h>
 #include <keel/format.h>
 #include <keel/smart_ptr.h>
@@ -15,7 +16,7 @@
 #include <numkit/value/struct_ops.hpp>
 #include "vm/internal.hpp"
 
-namespace numkit::vm_exec {
+namespace numkit::m_lang::vm_exec {
 
 namespace {
 
@@ -107,7 +108,7 @@ bool execCallNamedResolvedSingle(VmImpl &vm, keel::u16 dstReg, keel::i32 funcIdx
     if (firstArgIsObj) {
         const BuiltinClass *cls = vm.host.findClass(objects::classNameRef(AB[0]));
         if (cls) {
-            if (const auto *mfp = cls->methodFns.get(funcName)) {
+            if (const auto *mfp = findClassMethodFn(*cls, funcName)) {
                 const BytecodeChunk *mc = vm.host.ensureClassMethodChunk(**mfp);
                 if (mc) {
                     vm.host.enforceMethodAccess(objects::classNameRef(AB[0]), funcName);
@@ -435,7 +436,7 @@ bool execCallNamedMultiSpan(VmImpl &vm, keel::u16 outBase, keel::i32 funcIdx,
     if (firstArgIsObj) {
         const BuiltinClass *cls = vm.host.findClass(objects::classNameRef(AB[0]));
         if (cls) {
-            if (const auto *mfp = cls->methodFns.get(funcName)) {
+            if (const auto *mfp = findClassMethodFn(*cls, funcName)) {
                 const BytecodeChunk *mc = vm.host.ensureClassMethodChunk(**mfp);
                 if (mc) {
                     vm.host.enforceMethodAccess(objects::classNameRef(AB[0]), funcName);
@@ -541,4 +542,4 @@ bool execCallNamedMultiSpan(VmImpl &vm, keel::u16 outBase, keel::i32 funcIdx,
         0, 0, "", "", "numkit:UndefinedFunction");
 }
 
-} // namespace numkit::vm_exec
+} // namespace numkit::m_lang::vm_exec

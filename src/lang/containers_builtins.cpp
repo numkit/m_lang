@@ -3,7 +3,7 @@
 // Builtin and class registration for cell, struct, dictionary, and containers.Map.
 
 #include "lang/lang_internal.hpp"
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 
 #include <keel/core.h>
 #include <keel/format.h>
@@ -24,7 +24,7 @@
 #include <numkit/value/text_format.hpp>
 #include <numkit/value/cell_ops.hpp>
 
-namespace numkit::lang {
+namespace numkit::m_lang::lang {
 namespace {
 
 keel::Allocator *ctxAlloc(CallContext &ctx) noexcept
@@ -110,7 +110,7 @@ void fnCelldisp(keel::ArrayRef<Value> args, keel::usize nargout, keel::MutArrayR
             throw Error("celldisp: second argument must be text", 0, 0, "celldisp", "", "numkit:celldisp:badName");
         name = args[1].toString();
     } else {
-        name = mRuntime(coreEngine(ctx)).eval->currentBuiltinArgName(1u);
+        name = runtime(coreEngine(ctx)).eval->currentBuiltinArgName(1u);
     }
     if (name.empty())
         name = keel::String::from("ans");
@@ -346,4 +346,4 @@ void registerContainerBuiltins(PluginContext &ctx)
     ctx.registerFunctions("", keel::ArrayRef<BuiltinEntry>(kDictMapEntries));
 }
 
-} // namespace numkit::lang
+} // namespace numkit::m_lang::lang

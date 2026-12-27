@@ -1,4 +1,4 @@
-// codegen/src/type_lattice.cpp
+// src/codegen/type_lattice.cpp
 //
 // Implementation of the type lattice — see type_lattice.hpp.
 
@@ -9,7 +9,7 @@
 #include <keel/array.h>
 
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 bool Shape::operator==(const Shape &o) const
 {
@@ -265,4 +265,4 @@ keel::String ConstVal::str() const
     return keel::format("%g", value);
 }
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

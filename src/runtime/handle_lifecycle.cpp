@@ -1,4 +1,4 @@
-// src/core/engine/handle_lifecycle.cpp
+// src/runtime/handle_lifecycle.cpp
 //
 // Handle-object (`classdef < handle`) lifecycle, explicit & scope-exit
 // `delete(obj)` destructors, `isvalid(obj)`, O(1) finalizer pool management,
@@ -18,7 +18,7 @@
 #include <numkit/engine/spi/engine_impl.hpp>
 #include <numkit/engine/spi/session_context.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 void ClassRegistryState::registerFinalizer(const keel::Arc<ObjectState> &st)
 {
@@ -275,4 +275,4 @@ void ClassSystem::teardownAllHandleStates()
     state_.inHandleGc = false;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

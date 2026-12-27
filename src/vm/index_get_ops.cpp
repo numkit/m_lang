@@ -19,7 +19,7 @@
 #include <numkit/value/tensor_ops.hpp>
 #include <numkit/value/vm_fast.hpp>
 
-namespace numkit::vm_exec {
+namespace numkit::m_lang::vm_exec {
 
 bool execRowGet(VmImpl &vm, const Instruction &I, Value *R, CallFrame &frame, const Instruction *ip)
 {
@@ -334,4 +334,4 @@ bool execIndexGetND(VmImpl &vm, const Instruction &I, Value *R,
     return false;
 }
 
-} // namespace numkit::vm_exec
+} // namespace numkit::m_lang::vm_exec

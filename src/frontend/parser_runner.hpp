@@ -1,4 +1,4 @@
-// src/frontend/m_parser_runner.hpp
+// src/frontend/parser_runner.hpp
 //
 // Stack-allocated recursive-descent parser runner behind the sealed numkit::Parser facade.
 #pragma once
@@ -7,9 +7,9 @@
 #include <keel/core.h>
 #include <keel/ref.h>
 #include <keel/string.h>
-#include <numkit/m_lang/m_parser.hpp>
+#include <numkit/m_lang/parser.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 class ParserRunner
 {
@@ -103,4 +103,4 @@ private:
     bool probeHasOutputSignature() const;
 };
 
-} // namespace numkit
+} // namespace numkit::m_lang

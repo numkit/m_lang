@@ -1,9 +1,9 @@
-// src/frontend/m_ast.cpp
-#include <numkit/m_lang/m_ast.hpp>
+// src/frontend/ast.cpp
+#include <numkit/m_lang/ast.hpp>
 
 #include <keel/small_array.h>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 // ============================================================
 // Фабрики узлов
@@ -119,4 +119,4 @@ keel::StringRef primaryEntryPointOfAst(const ASTNode *ast) noexcept
     return first ? first->strValue.as_ref() : keel::StringRef{};
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

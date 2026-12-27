@@ -1,4 +1,4 @@
-// src/engine/mfile_resolver.hpp
+// src/runtime/mfile_resolver.hpp
 //
 // M-file search path, VFS stat/mtime cache, lazy .m loader, and symbol resolution
 // across namespaces, imports, private/ and @class folders.
@@ -14,12 +14,14 @@
 #include <numkit/sys/plugin.hpp>
 
 namespace numkit {
-
 class Environment;
 struct EngineImpl;
 struct Import;
-struct UserFunction;
+} // namespace numkit
 
+namespace numkit::m_lang {
+
+struct UserFunction;
 struct MFileCacheEntry
 {
     keel::String fullPath;
@@ -80,4 +82,4 @@ private:
     MFileResolverState state_;
 };
 
-} // namespace numkit
+} // namespace numkit::m_lang

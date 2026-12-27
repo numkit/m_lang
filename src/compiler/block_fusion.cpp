@@ -8,7 +8,7 @@
 #include "compiler/chunk_compiler.hpp"
 #include "compiler/internal.hpp"
 
-namespace numkit {
+namespace numkit::m_lang {
 
 namespace {
 
@@ -615,4 +615,4 @@ bool ChunkCompiler::tryCompileCoalescedFusionStmt(const ASTNode *block,
     return false;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

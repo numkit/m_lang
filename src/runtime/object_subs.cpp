@@ -2,7 +2,7 @@
 // Object subscript/slice/subsref/subsasgn dispatch, object-array slice store,
 // property access, and property accessor/access-control helpers.
 #include <keel/algo.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/array.h>
 #include <keel/core.h>
 #include <keel/format.h>
@@ -20,7 +20,7 @@
 #include <numkit/engine/spi/runtime_utils.hpp>
 #include "vm/vm.hpp"
 
-namespace numkit {
+namespace numkit::m_lang {
 
 const BytecodeChunk *ClassSystem::resolveSubsrefChunk(const Value &self, keel::ArrayRef<Value> idx,
                                                        keel::String &ownerClassOut,
@@ -32,7 +32,7 @@ const BytecodeChunk *ClassSystem::resolveSubsrefChunk(const Value &self, keel::A
     const BuiltinClass *cls = findClass(cn);
     if (!cls || !cls->subsref)
         return nullptr;
-    const auto *mfp = cls->methodFns.get("subsref");
+    const auto *mfp = findClassMethodFn(*cls, "subsref");
     if (!mfp)
         return nullptr; // builtin/native subsref (no UserFunction) -> slow path
     const BytecodeChunk *cc = ensureClassMethodChunk(**mfp);
@@ -57,7 +57,7 @@ const BytecodeChunk *ClassSystem::resolveSubsasgnChunk(const Value &self, keel::
     const BuiltinClass *cls = findClass(cn);
     if (!cls || !cls->subsasgn)
         return nullptr;
-    const auto *mfp = cls->methodFns.get("subsasgn");
+    const auto *mfp = findClassMethodFn(*cls, "subsasgn");
     if (!mfp)
         return nullptr;
     const BytecodeChunk *cc = ensureClassMethodChunk(**mfp);
@@ -276,7 +276,7 @@ bool ClassSystem::isPropAccessorActive(keel::StringRef accessorName) const
     for (const auto &a : state_.activePropAccessors)
         if (a == accessorName)
             return true;
-    if (mRuntime(eng_).vm && mRuntime(eng_).vm->hasActiveFrameNamed(accessorName))
+    if (runtime(eng_).vm && runtime(eng_).vm->hasActiveFrameNamed(accessorName))
         return true;
     return false;
 }
@@ -324,4 +324,4 @@ void ClassSystem::enforcePropSetAccess(keel::StringRef className, keel::StringRe
     }
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

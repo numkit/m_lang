@@ -1,8 +1,8 @@
-// src/runtime/m_lang_backend.cpp
-// MRuntimeContext lifecycle, MLangBackend (ILanguageBackend), MDebugSessionBackend,
-// MReactiveBackend, and .m ForeignModuleSig extractor.
+// src/runtime/lang_backend.cpp
+// RuntimeContext lifecycle, LangBackend (ILanguageBackend), DebugSessionBackend,
+// ReactiveBackend, and .m ForeignModuleSig extractor.
 
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include "common/bytecode.hpp"
 #include "common/callback_builtin.hpp"
 #include "common/code_registry.hpp"
@@ -11,7 +11,7 @@
 #include "runtime/class_system.hpp"
 #include "runtime/compile_host.hpp"
 #include "runtime/eval_driver.hpp"
-#include "runtime/m_dep_facts.hpp"
+#include "runtime/dep_facts.hpp"
 #include "runtime/mfile_resolver.hpp"
 #include "vm/vm.hpp"
 
@@ -22,12 +22,12 @@
 #include <numkit/engine/spi/debug_hook.hpp>
 #include <numkit/engine/spi/environment.hpp>
 #include <numkit/engine/spi/func_registry.hpp>
-#include <numkit/m_lang/m_ast.hpp>
-#include <numkit/m_lang/m_lexer.hpp>
-#include <numkit/m_lang/m_parser.hpp>
+#include <numkit/m_lang/ast.hpp>
+#include <numkit/m_lang/lexer.hpp>
+#include <numkit/m_lang/parser.hpp>
 #include <numkit/value/error.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 namespace {
 
@@ -44,7 +44,7 @@ struct PlannedLoopCallbackBuiltin final : CallbackBuiltin
     {
         if (args.empty() || !planner || !(*planner))
             return nullptr;
-        const bool isUser = mRuntime(eng).eval->isUserCodeHandle(args[0]);
+        const bool isUser = runtime(eng).eval->isUserCodeHandle(args[0]);
         sys::PausableLoopPlan plan;
         if (!(*planner)(args, nargout, isUser, eng.allocator(), plan))
             return nullptr;
@@ -86,9 +86,9 @@ bool extractMFileExports(keel::StringRef src, keel::StringRef stem, ForeignModul
     sig.primaryName = keel::String::from(stem);
     sig.maxOutputs = 1;
     try {
-        MLexer lex(src, 1);
+        Lexer lex(src, 1);
         keel::Array<Token> toks = lex.tokenize();
-        MParser parser(keel::move(toks));
+        Parser parser(keel::move(toks));
         ASTNodePtr ast = parser.parse();
         if (!ast) return true;
         const ASTNode *root = ast.get();
@@ -146,10 +146,10 @@ BackendEvalResult toBackendEval(Engine::EvalResult &&er)
     return r;
 }
 
-class MReactiveBackend final : public IReactiveBackend
+class ReactiveBackend final : public IReactiveBackend
 {
 public:
-    explicit MReactiveBackend(MRuntimeContext &ctx) : ctx_(ctx) {}
+    explicit ReactiveBackend(RuntimeContext &ctx) : ctx_(ctx) {}
 
     bool parseAndExtractFacts(keel::StringRef source,
                               keel::Array<ReactiveStatementFacts> &outFacts,
@@ -195,16 +195,16 @@ public:
     }
 
 private:
-    MRuntimeContext &ctx_;
+    RuntimeContext &ctx_;
     keel::Arc<const keel::String> src_;
     keel::Array<ASTNodePtr> statements_;
 };
 
-class MLangBackend final : public ILanguageBackend
+class LangBackend final : public ILanguageBackend
 {
 public:
-    explicit MLangBackend(EngineImpl &ei) : ctx_(keel::make_unique<MRuntimeContext>(ei)) {}
-    ~MLangBackend() override = default;
+    explicit LangBackend(EngineImpl &ei) : ctx_(keel::make_unique<RuntimeContext>(ei)) {}
+    ~LangBackend() override = default;
 
     keel::StringRef langId() const noexcept override { return "m"; }
     bool handlesExtension(keel::StringRef ext) const noexcept override
@@ -366,19 +366,19 @@ public:
     }
     keel::UniquePtr<IReactiveBackend> createReactiveBackend(Engine &) override
     {
-        return keel::make_unique<MReactiveBackend>(*ctx_);
+        return keel::make_unique<ReactiveBackend>(*ctx_);
     }
 
-    MRuntimeContext &context() noexcept { return *ctx_; }
-    const MRuntimeContext &context() const noexcept { return *ctx_; }
+    RuntimeContext &context() noexcept { return *ctx_; }
+    const RuntimeContext &context() const noexcept { return *ctx_; }
 
 private:
-    keel::UniquePtr<MRuntimeContext> ctx_;
+    keel::UniquePtr<RuntimeContext> ctx_;
 };
 
 } // namespace
 
-MRuntimeContext::MRuntimeContext(EngineImpl &engRef)
+RuntimeContext::RuntimeContext(EngineImpl &engRef)
     : eng(engRef)
 {
     codeReg = keel::make_unique<CodeRegistry>();
@@ -390,7 +390,7 @@ MRuntimeContext::MRuntimeContext(EngineImpl &engRef)
     eval = keel::make_unique<EvalDriver>(eng);
 }
 
-MRuntimeContext::~MRuntimeContext()
+RuntimeContext::~RuntimeContext()
 {
     vm.reset();
     compiler.reset();
@@ -410,54 +410,54 @@ MRuntimeContext::~MRuntimeContext()
     mfiles.reset();
 }
 
-void MRuntimeContext::shutdown() noexcept
+void RuntimeContext::shutdown() noexcept
 {
     if (classes)
         classes->teardownAllHandleStates();
 }
 
-void MRuntimeContext::registerCallbackBuiltin(keel::StringRef name, keel::Arc<CallbackBuiltin> cb)
+void RuntimeContext::registerCallbackBuiltin(keel::StringRef name, keel::Arc<CallbackBuiltin> cb)
 {
     callbackBuiltins.put(keel::String::from(name), keel::move(cb));
     eng.bumpCallCacheEpoch();
 }
 
-CallbackBuiltin *MRuntimeContext::callbackBuiltin(keel::StringRef name) const
+CallbackBuiltin *RuntimeContext::callbackBuiltin(keel::StringRef name) const
 {
     const auto *p = callbackBuiltins.get(name);
     return p ? p->get() : nullptr;
 }
 
-void MRuntimeContext::adoptPausableLoop(keel::StringRef name,
+void RuntimeContext::adoptPausableLoop(keel::StringRef name,
                                         const keel::Arc<sys::PausableLoopPlanner> &planner)
 {
     if (!planner || !(*planner)) return;
     registerCallbackBuiltin(name, keel::make_arc<PlannedLoopCallbackBuiltin>(planner));
 }
 
-bool MRuntimeContext::hasUserFunction(keel::StringRef name) const
+bool RuntimeContext::hasUserFunction(keel::StringRef name) const
 {
     return scriptLocalUserFuncs.contains(name) || userFuncs.contains(name);
 }
 
-bool MRuntimeContext::hasCallableName(keel::StringRef name) const
+bool RuntimeContext::hasCallableName(keel::StringRef name) const
 {
     return eng.funcs->hasDirectExternalFunction(name)
         || !mfiles->bareNameSource(name).empty()
         || lookupUserFunctionLocal(name) != nullptr;
 }
 
-void MRuntimeContext::putUserFunction(keel::String key, keel::Arc<UserFunction> uf)
+void RuntimeContext::putUserFunction(keel::String key, keel::Arc<UserFunction> uf)
 {
     userFuncs.put(keel::move(key), keel::move(uf));
 }
 
-void MRuntimeContext::putScriptLocalUserFunction(keel::String key, keel::Arc<UserFunction> uf)
+void RuntimeContext::putScriptLocalUserFunction(keel::String key, keel::Arc<UserFunction> uf)
 {
     scriptLocalUserFuncs.put(keel::move(key), keel::move(uf));
 }
 
-void MRuntimeContext::clearUserFunctions()
+void RuntimeContext::clearUserFunctions()
 {
     userFuncs.clear();
     eng.funcs->clearAllPersistent();
@@ -465,7 +465,7 @@ void MRuntimeContext::clearUserFunctions()
     eng.bumpCallCacheEpoch();
 }
 
-keel::Array<keel::String> MRuntimeContext::userFunctionNames(keel::Allocator *alloc) const
+keel::Array<keel::String> RuntimeContext::userFunctionNames(keel::Allocator *alloc) const
 {
     keel::Array<keel::String> names(alloc);
     names.reserve(userFuncs.size());
@@ -474,7 +474,7 @@ keel::Array<keel::String> MRuntimeContext::userFunctionNames(keel::Allocator *al
     return names;
 }
 
-void MRuntimeContext::reinstallBuiltinSources()
+void RuntimeContext::reinstallBuiltinSources()
 {
     for (const auto &src : builtinMSourceTexts)
         adoptBuiltinMSource(src);
@@ -482,7 +482,7 @@ void MRuntimeContext::reinstallBuiltinSources()
         classes->adoptBuiltinClassSource(src);
 }
 
-void MRuntimeContext::captureScriptOrigin(UserFunction &uf) const
+void RuntimeContext::captureScriptOrigin(UserFunction &uf) const
 {
     uf.originKnown = true;
     if (const keel::String *f = eng.session->currentScriptFile())
@@ -493,41 +493,39 @@ void MRuntimeContext::captureScriptOrigin(UserFunction &uf) const
         uf.sourceFs.assign(o->as_ref());
 }
 
-void MRuntimeContext::addFusionRule(FusionRule rule)
+void RuntimeContext::addFusionRule(FusionRule rule)
 {
     fusionRules.push_back(keel::move(rule));
 }
 
-bool MRuntimeContext::fusionEnabled() const noexcept
+bool RuntimeContext::fusionEnabled() const noexcept
 {
     return eng.session->state().fusionEnabled
         && (!fusionRules.empty() || static_cast<bool>(treeFusionMatchFn));
 }
 
-void MRuntimeContext::setTreeFusion(TreeFusionMatchFn matchFn, TreeFusionExecFn execFn)
+void RuntimeContext::setTreeFusion(TreeFusionMatchFn matchFn, TreeFusionExecFn execFn)
 {
     treeFusionMatchFn = keel::move(matchFn);
     treeFusionExecFn = keel::move(execFn);
 }
 
-keel::Optional<TreeFusionMatch> MRuntimeContext::tryMatchTreeFusion(const ASTNode *node) const
+keel::Optional<TreeFusionMatch> RuntimeContext::tryMatchTreeFusion(const ASTNode *node) const
 {
     return treeFusionMatchFn ? treeFusionMatchFn(node) : keel::kNullOpt;
 }
 
-bool MRuntimeContext::execTreeFusion(keel::usize planId, const Value *operands, keel::usize nOperands,
+bool RuntimeContext::execTreeFusion(keel::usize planId, const Value *operands, keel::usize nOperands,
                                      Value &out, keel::Allocator *mr) const
 {
     return treeFusionExecFn ? treeFusionExecFn(planId, operands, nOperands, out, mr) : false;
 }
 
-namespace m_lang {
-
 void install(Engine &engine)
 {
     if (engine.findLanguageBackend("m"))
         return;
-    engine.registerLanguageBackend(keel::make_unique<MLangBackend>(engineImpl(engine)));
+    engine.registerLanguageBackend(keel::make_unique<LangBackend>(engineImpl(engine)));
 }
 
 void ensureInstalled(Engine &engine)
@@ -537,47 +535,45 @@ void ensureInstalled(Engine &engine)
 
 void addFusionRule(Engine &engine, FusionRule rule)
 {
-    mRuntime(engine).addFusionRule(keel::move(rule));
+    runtime(engine).addFusionRule(keel::move(rule));
 }
 
 void setTreeFusion(Engine &engine, TreeFusionMatchFn matchFn, TreeFusionExecFn execFn)
 {
-    mRuntime(engine).setTreeFusion(keel::move(matchFn), keel::move(execFn));
+    runtime(engine).setTreeFusion(keel::move(matchFn), keel::move(execFn));
 }
 
-} // namespace m_lang
-
-const MRuntimeContext *findMRuntime(const Engine &engine) noexcept
+const RuntimeContext *findRuntime(const Engine &engine) noexcept
 {
-    const auto *b = static_cast<const MLangBackend *>(engine.findLanguageBackend("m"));
+    const auto *b = static_cast<const LangBackend *>(engine.findLanguageBackend("m"));
     return b ? &b->context() : nullptr;
 }
 
-const MRuntimeContext *findMRuntime(const EngineImpl &ei) noexcept
+const RuntimeContext *findRuntime(const EngineImpl &ei) noexcept
 {
-    return findMRuntime(ei.facade);
+    return findRuntime(ei.facade);
 }
 
-MRuntimeContext *findMRuntime(Engine &engine) noexcept
+RuntimeContext *findRuntime(Engine &engine) noexcept
 {
-    auto *b = static_cast<MLangBackend *>(engine.findLanguageBackend("m"));
+    auto *b = static_cast<LangBackend *>(engine.findLanguageBackend("m"));
     return b ? &b->context() : nullptr;
 }
 
-MRuntimeContext *findMRuntime(EngineImpl &ei) noexcept
+RuntimeContext *findRuntime(EngineImpl &ei) noexcept
 {
-    return findMRuntime(ei.facade);
+    return findRuntime(ei.facade);
 }
 
-MRuntimeContext &mRuntime(Engine &engine)
+RuntimeContext &runtime(Engine &engine)
 {
     m_lang::ensureInstalled(engine);
-    return *findMRuntime(engine);
+    return *findRuntime(engine);
 }
 
-MRuntimeContext &mRuntime(EngineImpl &ei)
+RuntimeContext &runtime(EngineImpl &ei)
 {
-    return mRuntime(ei.facade);
+    return runtime(ei.facade);
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

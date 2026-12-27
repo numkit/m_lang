@@ -16,7 +16,7 @@
 #include <numkit/engine/types.hpp>
 #include <numkit/sys/plugin.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 struct CallCacheEntry
 {
@@ -167,4 +167,4 @@ private:
     keel::u32 methodCursor_ = 0u;
 };
 
-} // namespace numkit
+} // namespace numkit::m_lang

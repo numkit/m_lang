@@ -4,11 +4,12 @@
 #include <gtest/gtest.h>
 #include "lang/lang.hpp"
 #include <numkit/engine/engine.hpp>
-#include <numkit/m_lang/m_lang.hpp>
+#include <numkit/m_lang/lang.hpp>
 #include <numkit/value/cell_ops.hpp>
 #include <algorithm>
 
 using namespace numkit;
+using namespace numkit::m_lang;
 
 class LangTest : public ::testing::Test {
 protected:

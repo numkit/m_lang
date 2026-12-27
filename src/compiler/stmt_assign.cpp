@@ -11,7 +11,7 @@
 #include <numkit/engine/spi/stack_guard.hpp>
 #include <numkit/value/error.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 keel::u16 ChunkCompiler::compileMultiAssign(const ASTNode *node)
 {
@@ -535,4 +535,4 @@ keel::u16 ChunkCompiler::compileMultiAssign(const ASTNode *node)
     return outRegs.empty() ? 0 : outRegs[0];
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

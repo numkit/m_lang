@@ -11,7 +11,7 @@
 #include <numkit/value/string_ops.hpp>
 #include "compiler/internal.hpp"
 
-namespace numkit {
+namespace numkit::m_lang {
 
 keel::u16 ChunkCompiler::varRegWrite(keel::StringRef name)
 {
@@ -548,4 +548,4 @@ keel::u16 ChunkCompiler::compileNodeExpand(const ASTNode *node)
     }
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

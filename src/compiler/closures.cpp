@@ -12,7 +12,7 @@
 #include <numkit/value/error.hpp>
 #include <numkit/value/fn_handle.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 // Collect free variables in AST node — identifiers used but not in params/locals
 void ChunkCompiler::collectFreeVars(const ASTNode *node,
@@ -394,4 +394,4 @@ keel::u16 ChunkCompiler::compileSuperCall(const ASTNode *callNode, const ASTNode
     return outBase;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

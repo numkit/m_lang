@@ -1,9 +1,9 @@
-// codegen/src/project_graph.cpp — see numkit/codegen/project_graph.hpp.
+// src/codegen/project_graph.cpp — see numkit/codegen/project_graph.hpp.
 
 #include <numkit/m_lang/codegen/project_graph.hpp>
 
-#include <numkit/m_lang/m_lexer.hpp>
-#include <numkit/m_lang/m_parser.hpp>
+#include <numkit/m_lang/lexer.hpp>
+#include <numkit/m_lang/parser.hpp>
 
 #include <keel/exception.h>
 #include <keel/format.h>
@@ -11,7 +11,7 @@
 #include <keel/hash_map.h>
 #include <keel/hash_set.h>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 namespace {
 
@@ -315,4 +315,4 @@ ProjectGraph buildProjectGraphFromSource(keel::StringRef source,
     return buildProjectGraphImpl(virtualName, source, opts);
 }
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

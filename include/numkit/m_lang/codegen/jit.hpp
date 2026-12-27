@@ -1,5 +1,5 @@
 #pragma once
-// numkit/codegen/jit.hpp
+// include/numkit/m_lang/codegen/jit.hpp
 //
 // Tiered Native JIT powered by the pure-keel pipeline:
 //   ProjectGraph -> Typed Lowering IR -> Pure-keel C++20 (`numkit_jit_call`) -> SHA-256 disk cache.
@@ -14,7 +14,7 @@
 #include <keel/smart_ptr.h>
 #include <keel/string.h>
 
-namespace numkit::codegen::jit {
+namespace numkit::m_lang::codegen::jit {
 
 struct JitOptions {
     keel::String cacheDir;
@@ -128,4 +128,4 @@ private:
     keel::Arc<JitSessionImpl> impl_;
 };
 
-} // namespace numkit::codegen::jit
+} // namespace numkit::m_lang::codegen::jit

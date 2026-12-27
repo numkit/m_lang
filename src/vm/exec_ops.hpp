@@ -11,13 +11,16 @@
 #include <numkit/value/value.hpp>
 
 namespace numkit {
+class DebugHook;
+} // namespace numkit
+
+namespace numkit::m_lang {
 struct CallCacheEntry;
 struct CallFrame;
-class DebugHook;
 struct VmImpl;
-}
+} // namespace numkit::m_lang
 
-namespace numkit::vm_exec {
+namespace numkit::m_lang::vm_exec {
 
 enum class FrameStep : keel::u8 { Next, ReloadRegs, Jump, EnterFrame };
 
@@ -126,4 +129,4 @@ Error buildEnrichedError(VmImpl &vm, const keel::Exception &ex,
 [[noreturn]] void enrichAndThrow(VmImpl &vm, const keel::Exception &ex,
                                  const Instruction *ip, const BytecodeChunk &chunk);
 
-} // namespace numkit::vm_exec
+} // namespace numkit::m_lang::vm_exec

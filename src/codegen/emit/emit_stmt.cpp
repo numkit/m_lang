@@ -1,10 +1,10 @@
-// codegen/src/emit/emit_stmt.cpp — Typed IR statement -> pure-keel C++20.
+// src/codegen/emit/emit_stmt.cpp — Typed IR statement -> pure-keel C++20.
 
 #include "emit_internal.hpp"
 
 #include <keel/format.h>
 
-namespace numkit::codegen::emit_detail {
+namespace numkit::m_lang::codegen::emit_detail {
 
 namespace {
 
@@ -511,4 +511,4 @@ void emitStmt(const IrStmt &st, EmitCtx &ctx)
     }
 }
 
-} // namespace numkit::codegen::emit_detail
+} // namespace numkit::m_lang::codegen::emit_detail

@@ -3,7 +3,7 @@
 // operators, subsref/subsasgn, enum/handle defaults, reflection metadata,
 // and BuiltinClass synthesis).
 #include <keel/algo.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/array.h>
 #include <keel/core.h>
 #include <keel/format.h>
@@ -23,7 +23,7 @@
 #include <numkit/engine/spi/func_registry.hpp>
 #include <numkit/engine/spi/runtime_utils.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 namespace {
 
@@ -84,13 +84,13 @@ bool classPropGet(const ClassDefDesc &desc, const Value &self, keel::StringRef n
     if (desc.anyNonPublicProp) {
         if (const PropInfo *pi = findProp(desc, nameRef);
             pi && pi->getAccess != Access::Public) {
-            enforceAccess(*mRuntime(impl).classes, pi->getAccess, pi->declClass, "property", nameRef);
+            enforceAccess(*runtime(impl).classes, pi->getAccess, pi->declClass, "property", nameRef);
         }
     }
     if (const auto *gp = desc.getters.get(nameRef);
-        gp && !mRuntime(impl).classes->isPropAccessorActive((*gp)->name)) {
-        AccessorGuard guard(*mRuntime(impl).classes, (*gp)->name);
-        auto r = mRuntime(impl).classes->invokeClassMethod(**gp, keel::ArrayRef<Value>(&self, 1), 1);
+        gp && !runtime(impl).classes->isPropAccessorActive((*gp)->name)) {
+        AccessorGuard guard(*runtime(impl).classes, (*gp)->name);
+        auto r = runtime(impl).classes->invokeClassMethod(**gp, keel::ArrayRef<Value>(&self, 1), 1);
         out = r.empty() ? Value() : keel::move(r[0]);
         return true;
     }
@@ -117,7 +117,7 @@ bool classPropSet(const ClassDefDesc &desc, Value &self, keel::StringRef nameRef
             throw numkit::Error(msg.c_str());
         }
         if (pi->setAccess != Access::Public)
-            enforceAccess(*mRuntime(impl).classes, pi->setAccess, pi->declClass, "property", nameRef);
+            enforceAccess(*runtime(impl).classes, pi->setAccess, pi->declClass, "property", nameRef);
     } else if (!desc.setters.contains(nameRef)
                && keel::find(desc.superclasses.begin(), desc.superclasses.end(), "dynamicprops")
                       == desc.superclasses.end()) {
@@ -125,10 +125,10 @@ bool classPropSet(const ClassDefDesc &desc, Value &self, keel::StringRef nameRef
         throw numkit::Error(msg.c_str());
     }
     if (const auto *sp = desc.setters.get(nameRef);
-        sp && !mRuntime(impl).classes->isPropAccessorActive((*sp)->name)) {
-        AccessorGuard guard(*mRuntime(impl).classes, (*sp)->name);
+        sp && !runtime(impl).classes->isPropAccessorActive((*sp)->name)) {
+        AccessorGuard guard(*runtime(impl).classes, (*sp)->name);
         Value callArgs[2] = {self, val};
-        auto r = mRuntime(impl).classes->invokeClassMethod(**sp, keel::ArrayRef<Value>(callArgs, 2), 1);
+        auto r = runtime(impl).classes->invokeClassMethod(**sp, keel::ArrayRef<Value>(callArgs, 2), 1);
         if (!r.empty() && r[0].isObject())
             self = keel::move(r[0]);
         return true;
@@ -140,9 +140,9 @@ bool classPropSet(const ClassDefDesc &desc, Value &self, keel::StringRef nameRef
 Value classConstruct(const ClassDefDesc &desc, keel::ArrayRef<Value> args, CallContext &ctx)
 {
     auto &impl = engineImpl(coreEngine(ctx));
-    Value obj = mRuntime(impl).classes->makeDefaultInstance(desc.name);
+    Value obj = runtime(impl).classes->makeDefaultInstance(desc.name);
     if (desc.ctor)
-        obj = mRuntime(impl).classes->invokeClassCtor(*desc.ctor, obj, args);
+        obj = runtime(impl).classes->invokeClassCtor(*desc.ctor, obj, args);
     return obj;
 }
 
@@ -155,14 +155,14 @@ void classInvokeMethod(const ClassDefDesc &desc, const UserFunction &uf,
     if (!isDeletedHandleAllowedMethod(mname))
         ensureValidHandleObject(self);
     if (const auto *ma = desc.methodAccess.get(mname); ma && ma->level != Access::Public)
-        enforceAccess(*mRuntime(impl).classes, ma->level, ma->declClass, "method", mname);
+        enforceAccess(*runtime(impl).classes, ma->level, ma->declClass, "method", mname);
     keel::Array<Value> callArgs;
     callArgs.reserve(args.size() + 1);
     callArgs.push_back(self); // obj is the first parameter
     for (const auto &a : args)
         callArgs.push_back(a);
     const keel::usize nout = keel::max<keel::usize>(nargout, 1);
-    auto results = mRuntime(impl).classes->invokeClassMethod(
+    auto results = runtime(impl).classes->invokeClassMethod(
         uf, keel::ArrayRef<Value>(callArgs.data(), callArgs.size()), nout);
     copyCallResults(results.as_ref(), nout, outs);
 }
@@ -174,14 +174,14 @@ void classInvokeOp(const ClassDefDesc &desc, const UserFunction &uf,
     auto &impl = engineImpl(coreEngine(ctx));
     const keel::StringRef mname = leafOfMethodName(uf.name);
     if (const auto *ma = desc.methodAccess.get(mname); ma && ma->level != Access::Public)
-        enforceAccess(*mRuntime(impl).classes, ma->level, ma->declClass, "method", mname);
+        enforceAccess(*runtime(impl).classes, ma->level, ma->declClass, "method", mname);
     keel::Array<Value> callArgs;
     if (args.empty())
         callArgs.push_back(self); // unary: operand came as self
     else
         callArgs.append(args); // binary: [lhs, rhs]
     const keel::usize nout = keel::max<keel::usize>(nargout, 1);
-    auto results = mRuntime(impl).classes->invokeClassMethod(
+    auto results = runtime(impl).classes->invokeClassMethod(
         uf, keel::ArrayRef<Value>(callArgs.data(), callArgs.size()), nout);
     copyCallResults(results.as_ref(), nout, outs);
 }
@@ -193,9 +193,9 @@ void classInvokeStatic(const ClassDefDesc &desc, const UserFunction &uf,
     auto &impl = engineImpl(coreEngine(ctx));
     const keel::StringRef sname = leafOfMethodName(uf.name);
     if (const auto *si = desc.statics.get(sname); si && si->access != Access::Public)
-        enforceAccess(*mRuntime(impl).classes, si->access, si->declClass, "method", sname);
+        enforceAccess(*runtime(impl).classes, si->access, si->declClass, "method", sname);
     const keel::usize nout = keel::max<keel::usize>(nargout, 1);
-    auto results = mRuntime(impl).classes->invokeClassMethod(uf, args, nout);
+    auto results = runtime(impl).classes->invokeClassMethod(uf, args, nout);
     copyCallResults(results.as_ref(), nout, outs);
 }
 
@@ -204,7 +204,7 @@ void classReadConstant(const ClassDefDesc &desc, keel::usize propIdx,
 {
     const PropInfo &p = desc.props[propIdx];
     if (p.getAccess != Access::Public)
-        enforceAccess(*mRuntime(coreEngine(ctx)).classes, p.getAccess, p.declClass, "property", p.name);
+        enforceAccess(*runtime(coreEngine(ctx)).classes, p.getAccess, p.declClass, "property", p.name);
     outs[0] = p.def;
 }
 
@@ -214,7 +214,7 @@ void classSubsref(const UserFunction &uf, Value &self, keel::ArrayRef<Value> arg
     Value s = buildSubsStruct("()", args, ctx.engine->allocator());
     Value callArgs[2] = {self, s};
     const keel::usize nout = keel::max<keel::usize>(nargout, 1);
-    auto results = mRuntime(coreEngine(ctx)).classes->invokeClassMethod(
+    auto results = runtime(coreEngine(ctx)).classes->invokeClassMethod(
         uf, keel::ArrayRef<Value>(callArgs, 2), nout);
     copyCallResults(results.as_ref(), nout, outs);
 }
@@ -227,7 +227,7 @@ void classSubsasgn(const UserFunction &uf, Value &self, keel::ArrayRef<Value> ar
     Value s = buildSubsStruct("()", keel::ArrayRef<Value>(args.data(), nsub),
                               ctx.engine->allocator());
     Value callArgs[3] = {self, s, nsub < args.size() ? args[nsub] : Value()};
-    auto results = mRuntime(coreEngine(ctx)).classes->invokeClassMethod(
+    auto results = runtime(coreEngine(ctx)).classes->invokeClassMethod(
         uf, keel::ArrayRef<Value>(callArgs, 3), 1);
     // Value class: subsasgn returns the modified object -> write back.
     // Handle class: mutates shared state in place (write-back is harmless).
@@ -295,7 +295,7 @@ keel::String enumDispText(const Value &self)
 void handleDeleteMethod(Value &self, keel::ArrayRef<Value>, keel::usize,
                         keel::MutArrayRef<Value> outs, CallContext &ctx)
 {
-    mRuntime(coreEngine(ctx)).classes->deleteHandleObject(self);
+    runtime(coreEngine(ctx)).classes->deleteHandleObject(self);
     if (!outs.empty())
         outs[0] = Value();
 }
@@ -304,7 +304,7 @@ void handleIsValidMethod(Value &self, keel::ArrayRef<Value>, keel::usize,
                          keel::MutArrayRef<Value> outs, CallContext &ctx)
 {
     if (!outs.empty())
-        outs[0] = mRuntime(coreEngine(ctx)).classes->isValidHandleObject(self);
+        outs[0] = runtime(coreEngine(ctx)).classes->isValidHandleObject(self);
 }
 
 Value evalHandleCompare(const Value &self, keel::ArrayRef<Value> args, bool negate,
@@ -447,7 +447,7 @@ BuiltinClass synthesizeBuiltinClass(const keel::Arc<ClassDefDesc> &desc)
             cls.methods.put(keel::String::from("delete"), &handleDeleteMethod);
             continue;
         }
-        cls.methodFns.put(mname.clone(), keel::Arc<const UserFunction>(uf));
+        putClassMethodFn(cls, mname.clone(), keel::Arc<const UserFunction>(uf));
         const UserFunction *ufPtr = uf.get();
         auto methodHook = [desc, ufPtr](Value &self, keel::ArrayRef<Value> args,
                                         keel::usize nargout, keel::MutArrayRef<Value> outs,
@@ -555,4 +555,4 @@ void registerClassStaticAndConstExternals(ClassSystem &classes, const keel::Arc<
     }
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

@@ -1,10 +1,10 @@
-// codegen/src/emit/emit_builtins.cpp — pure-keel builtin expression emission.
+// src/codegen/emit/emit_builtins.cpp — pure-keel builtin expression emission.
 
 #include "emit_internal.hpp"
 
 #include <keel/format.h>
 
-namespace numkit::codegen::emit_detail {
+namespace numkit::m_lang::codegen::emit_detail {
 
 namespace {
 
@@ -147,4 +147,4 @@ keel::String emitBuiltinExpr(const IrExpr &ex, EmitCtx &ctx)
     return keel::format("rt::fn_{}({})", name, emitArgList(ex, ctx));
 }
 
-} // namespace numkit::codegen::emit_detail
+} // namespace numkit::m_lang::codegen::emit_detail

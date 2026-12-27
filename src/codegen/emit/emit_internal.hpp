@@ -1,11 +1,11 @@
 #pragma once
-// codegen/src/emit/emit_internal.hpp — shared state & helpers for src/emit/*.cpp.
+// src/codegen/emit/emit_internal.hpp — shared state & helpers for src/emit/*.cpp.
 
 #include <numkit/m_lang/codegen/keel_emitter.hpp>
 
 #include <keel/string.h>
 
-namespace numkit::codegen::emit_detail {
+namespace numkit::m_lang::codegen::emit_detail {
 
 struct EmitCtx {
     const IrModule   &mod;
@@ -41,4 +41,4 @@ keel::String emitDynFieldCallOrIndex(const IrExpr &ex, EmitCtx &ctx, bool voidCa
 keel::String emitBuiltinExpr(const IrExpr &ex, EmitCtx &ctx);
 void emitStmt(const IrStmt &st, EmitCtx &ctx);
 
-} // namespace numkit::codegen::emit_detail
+} // namespace numkit::m_lang::codegen::emit_detail

@@ -1,15 +1,15 @@
-// src/frontend/m_parser_expr.cpp
+// src/frontend/parser_expr.cpp
 // Expression precedence climbing, postfix/primary, anonymous function, and array literal parsing.
 #include <keel/core.h>
 #include <keel/format.h>
 #include <keel/number.h>
 #include <keel/ref.h>
 #include <keel/utf8.h>
-#include "frontend/m_parser_runner.hpp"
-#include <numkit/m_lang/m_parser.hpp>
+#include "frontend/parser_runner.hpp"
+#include <numkit/m_lang/parser.hpp>
 #include <numkit/value/error.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 ASTNodePtr ParserRunner::parseExpression()
 {
@@ -329,7 +329,7 @@ ASTNodePtr ParserRunner::parsePostfix()
             break;
     }
     return node;
-}
+} // namespace
 
 ASTNodePtr ParserRunner::parsePrimary()
 {
@@ -590,4 +590,4 @@ ASTNodePtr ParserRunner::parseCellLiteral()
     return parseArrayLiteral(TokenType::LBRACE, TokenType::RBRACE, NodeType::CELL_LITERAL);
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

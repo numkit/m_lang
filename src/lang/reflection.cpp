@@ -1,9 +1,9 @@
-// src/runtime/src/language/reflection.cpp
+// src/lang/reflection.cpp
 //
 // Language runtime introspection, reflection, and OOP metadata.
 
 #include <keel/algo.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/array.h>
 #include <keel/core.h>
 #include <keel/memory.h>
@@ -27,7 +27,7 @@
 #include <numkit/engine/spi/session_context.hpp>
 #include "lang/lang_internal.hpp"
 
-namespace numkit::lang {
+namespace numkit::m_lang::lang {
 
 namespace {
 
@@ -350,7 +350,7 @@ void rt_metaclass(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Val
     } else if (args[0].isText()) {
         keel::StringRef cand = args[0].asStringRef();
         if (!ctx.engine->findClass(cand))
-            keel::discard(mRuntime(coreEngine(ctx)).mfiles->lookupUserFunction(cand, ctx.env));
+            keel::discard(runtime(coreEngine(ctx)).mfiles->lookupUserFunction(cand, ctx.env));
         if (ctx.engine->findClass(cand))
             cn = cand;
         else
@@ -369,7 +369,7 @@ void rt_metaClassFromName(keel::ArrayRef<Value> args, keel::usize,
                     "meta.class.fromName", "", "numkit:meta:InvalidClassName");
     const keel::StringRef cand = args[0].asStringRef();
     if (!ctx.engine->findClass(cand))
-        keel::discard(mRuntime(coreEngine(ctx)).mfiles->lookupUserFunction(cand, ctx.env));
+        keel::discard(runtime(coreEngine(ctx)).mfiles->lookupUserFunction(cand, ctx.env));
     if (!ctx.engine->findClass(cand)) {
         outs[0] = objects::concatN(nullptr, 0, Dims{0, 0}, ctx.engine->allocator());
         return;
@@ -382,7 +382,7 @@ void rt_nargin(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value>
 {
     Engine &eng = coreEngine(ctx);
     if (args.empty()) {
-        const keel::i64 n = mRuntime(eng).eval->currentFunctionNargin();
+        const keel::i64 n = runtime(eng).eval->currentFunctionNargin();
         if (n < 0)
             throw Error("nargin: not valid outside a function without arguments",
                         0, 0, "nargin", "", "numkit:nargin:outsideFunction");
@@ -392,7 +392,7 @@ void rt_nargin(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value>
     if (args.size() != 1u)
         throw Error("nargin: requires 0 or 1 argument", 0, 0, "nargin", "",
                     "numkit:nargin:maxrhs");
-    outs[0] = Value::scalar(keel::as<keel::f64>(mRuntime(eng).eval->queryFunctionArity(args[0], false)),
+    outs[0] = Value::scalar(keel::as<keel::f64>(runtime(eng).eval->queryFunctionArity(args[0], false)),
                             ctx.engine->allocator());
 }
 
@@ -401,7 +401,7 @@ void rt_nargout(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value
 {
     Engine &eng = coreEngine(ctx);
     if (args.empty()) {
-        const keel::i64 n = mRuntime(eng).eval->currentFunctionNargout();
+        const keel::i64 n = runtime(eng).eval->currentFunctionNargout();
         if (n < 0)
             throw Error("nargout: not valid outside a function without arguments",
                         0, 0, "nargout", "", "numkit:nargout:outsideFunction");
@@ -411,7 +411,7 @@ void rt_nargout(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value
     if (args.size() != 1u)
         throw Error("nargout: requires 0 or 1 argument", 0, 0, "nargout", "",
                     "numkit:nargout:maxrhs");
-    outs[0] = Value::scalar(keel::as<keel::f64>(mRuntime(eng).eval->queryFunctionArity(args[0], true)),
+    outs[0] = Value::scalar(keel::as<keel::f64>(runtime(eng).eval->queryFunctionArity(args[0], true)),
                             ctx.engine->allocator());
 }
 
@@ -528,7 +528,7 @@ void registerReflectionRuntime(Engine &engine)
             if (args.size() != 1u || !args[0].isFuncHandle())
                 throw Error("onCleanup: argument must be a function handle",
                             0, 0, "onCleanup", "", "numkit:onCleanup:InvalidArgument");
-            return mRuntime(coreEngine(ctx)).classes->makeOnCleanup(args[0]);
+            return runtime(coreEngine(ctx)).classes->makeOnCleanup(args[0]);
         };
         oc.methods.put(keel::String::from("delete"),
                        [](Value &self, keel::ArrayRef<Value>, keel::usize,
@@ -547,4 +547,4 @@ void registerReflectionRuntime(Engine &engine)
         engine.registerFunction(entry.name, entry.fn);
 }
 
-} // namespace numkit::lang
+} // namespace numkit::m_lang::lang

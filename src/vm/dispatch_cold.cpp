@@ -20,7 +20,7 @@
 #include <numkit/value/subscripts.hpp>
 #include <numkit/value/tensor_ops.hpp>
 
-namespace numkit::vm_exec {
+namespace numkit::m_lang::vm_exec {
 
 namespace {
 
@@ -524,4 +524,4 @@ FrameStep execColdOpcode(VmImpl &vm, const Instruction &I, const Instruction *&i
     }
 }
 
-} // namespace numkit::vm_exec
+} // namespace numkit::m_lang::vm_exec

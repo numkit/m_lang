@@ -13,7 +13,7 @@
 #include <numkit/value/index.hpp>
 #include <numkit/value/subscripts.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 void VmImpl::pushCallFrame(const BytecodeChunk &inChunk, const Value *args, keel::usize nargs,
                            keel::u16 destReg, keel::usize nargout,
@@ -572,4 +572,4 @@ bool LoopContinuation::step(VM &vm, Value *prevResult,
     return vm.pushCallbackFrame(handle, keel::ArrayRef<Value>(a.data(), a.size()), 1, self);
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

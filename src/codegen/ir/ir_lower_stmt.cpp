@@ -1,10 +1,10 @@
-// codegen/src/ir/ir_lower_stmt.cpp — AST statement -> Typed Lowering IR.
+// src/codegen/ir/ir_lower_stmt.cpp — AST statement -> Typed Lowering IR.
 
 #include "ir_internal.hpp"
 
 #include <keel/format.h>
 
-namespace numkit::codegen::ir_detail {
+namespace numkit::m_lang::codegen::ir_detail {
 
 namespace {
 
@@ -651,4 +651,4 @@ IrStmtPtr lowerStmt(const ASTNode &stmt, FuncLoweringCtx &ctx)
     }
 }
 
-} // namespace numkit::codegen::ir_detail
+} // namespace numkit::m_lang::codegen::ir_detail

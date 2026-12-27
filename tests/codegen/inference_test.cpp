@@ -1,4 +1,4 @@
-// codegen/tests/inference_test.cpp
+// tests/codegen/inference_test.cpp
 //
 // End-to-end inference over REAL parsed code: lex+parse a snippet, run
 // the straight-line inference driver, and assert the inferred type of a
@@ -12,22 +12,22 @@
 #include <numkit/m_lang/codegen/monomorphize.hpp>
 #include <numkit/m_lang/codegen/transfer.hpp>
 
-#include <numkit/m_lang/m_lexer.hpp>
-#include <numkit/m_lang/m_parser.hpp>
+#include <numkit/m_lang/lexer.hpp>
+#include <numkit/m_lang/parser.hpp>
 
 #include <gtest/gtest.h>
 
 using numkit::ValueType;
-using namespace numkit::codegen;
+using namespace numkit::m_lang::codegen;
 
 namespace {
 
 // Lex + parse + infer a snippet; return the final environment.
 TypeEnv inferSrc(const std::string &src)
 {
-    numkit::Lexer  lex(src);
+    numkit::m_lang::Lexer  lex(src);
     auto           tokens = lex.tokenize();
-    numkit::Parser parser(tokens);
+    numkit::m_lang::Parser parser(tokens);
     auto           root = parser.parse();
 
     TransferRegistry reg;
@@ -319,9 +319,9 @@ TEST(Inference, MultiOutputFunctionAndMethodContexts)
         "  y = u + v + first_fn + expr_fn + p + c2.x + expr_m;\n"
         "end\n";
 
-    numkit::Lexer  lex(src);
+    numkit::m_lang::Lexer  lex(src);
     auto           tokens = lex.tokenize();
-    numkit::Parser parser(tokens);
+    numkit::m_lang::Parser parser(tokens);
     auto           root = parser.parse();
 
     TransferRegistry reg;
@@ -334,7 +334,7 @@ TEST(Inference, MultiOutputFunctionAndMethodContexts)
     registerClassMethods(reg, classes);
     registerUserFunctions(reg, funcs);
 
-    const numkit::ASTNode *mainFn = funcs.find("main");
+    const numkit::m_lang::ASTNode *mainFn = funcs.find("main");
     ASSERT_NE(mainFn, nullptr);
     ASSERT_GE(mainFn->children.size(), 1u);
 
@@ -369,9 +369,9 @@ TEST(Inference, NonNegSquaresAndAccumulationKeepSqrtConcrete)
         "  y = a + b + e;\n"
         "end\n";
 
-    numkit::Lexer  lex(src);
+    numkit::m_lang::Lexer  lex(src);
     auto           tokens = lex.tokenize();
-    numkit::Parser parser(tokens);
+    numkit::m_lang::Parser parser(tokens);
     auto           root = parser.parse();
 
     TransferRegistry reg;
@@ -379,7 +379,7 @@ TEST(Inference, NonNegSquaresAndAccumulationKeepSqrtConcrete)
     FunctionTable funcs;
     collectFunctions(*root, funcs);
 
-    const numkit::ASTNode *mainFn = funcs.find("main");
+    const numkit::m_lang::ASTNode *mainFn = funcs.find("main");
     ASSERT_NE(mainFn, nullptr);
     ASSERT_GE(mainFn->children.size(), 1u);
 
@@ -407,13 +407,13 @@ TEST(Inference, NonNegSquaresAndAccumulationKeepSqrtConcrete)
         "  end\n"
         "  y = sqrt(s);\n"
         "end\n";
-    numkit::Lexer  lex2(negSrc);
+    numkit::m_lang::Lexer  lex2(negSrc);
     auto           tok2 = lex2.tokenize();
-    numkit::Parser p2(tok2);
+    numkit::m_lang::Parser p2(tok2);
     auto           root2 = p2.parse();
     FunctionTable  funcs2;
     collectFunctions(*root2, funcs2);
-    const numkit::ASTNode *negFn = funcs2.find("neg_loop");
+    const numkit::m_lang::ASTNode *negFn = funcs2.find("neg_loop");
     ASSERT_NE(negFn, nullptr);
     TypeEnv env2;
     inferStmt(*negFn->children[0], env2, reg);

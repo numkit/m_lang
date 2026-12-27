@@ -19,7 +19,7 @@
 #include <numkit/value/vm_fast.hpp>
 #include "vm/internal.hpp"
 
-namespace numkit::vm_exec {
+namespace numkit::m_lang::vm_exec {
 
 namespace {
 
@@ -445,4 +445,4 @@ bool execIndexSetND(VmImpl &vm, const Instruction &I, Value *R,
     return false;
 }
 
-} // namespace numkit::vm_exec
+} // namespace numkit::m_lang::vm_exec

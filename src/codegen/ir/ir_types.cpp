@@ -1,10 +1,10 @@
-// codegen/src/ir/ir_types.cpp — type lowering, C++ naming, and IR helpers.
+// src/codegen/ir/ir_types.cpp — type lowering, C++ naming, and IR helpers.
 
 #include "ir_internal.hpp"
 
 #include <keel/format.h>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 namespace {
 
@@ -51,13 +51,13 @@ keel::StringRef repKindName(IrRepKind rep) noexcept
     return "dynamic";
 }
 
-keel::StringRef modeName(LowerMode m) noexcept
+keel::StringRef modeName(numkit::codegen::LowerMode m) noexcept
 {
     switch (m) {
-    case LowerMode::PureKeel:      return "PureKeel";
-    case LowerMode::SdkExecutable: return "SdkExecutable";
-    case LowerMode::Plugin:        return "Plugin";
-    case LowerMode::JitKernel:     return "JitKernel";
+    case numkit::codegen::LowerMode::PureKeel:      return "PureKeel";
+    case numkit::codegen::LowerMode::SdkExecutable: return "SdkExecutable";
+    case numkit::codegen::LowerMode::Plugin:        return "Plugin";
+    case numkit::codegen::LowerMode::JitKernel:     return "JitKernel";
     }
     return "SdkExecutable";
 }
@@ -348,7 +348,7 @@ IrType lowerInferredType(const InferredType &t, IrModule &mod, const ClassRegist
     }
     if (t.isStruct()) {
         if (!t.structLayout || t.structLayout->fields.empty()
-            || mod.mode == LowerMode::SdkExecutable)
+            || mod.mode == numkit::codegen::LowerMode::SdkExecutable)
             return IrType::dynamicType();
         keel::Array<IrVar> fields;
         fields.reserve(t.structLayout->fields.size());
@@ -415,4 +415,4 @@ keel::String IrModule::dumpSummary() const
     return out;
 }
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

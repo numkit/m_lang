@@ -15,7 +15,7 @@
 #include <keel/string.h>
 #include "compiler/compiler.hpp"
 
-namespace numkit {
+namespace numkit::m_lang {
 
 class ChunkCompiler
 {
@@ -278,4 +278,4 @@ private:
     keel::Array<LoopContext> loopStack_;
 };
 
-} // namespace numkit
+} // namespace numkit::m_lang

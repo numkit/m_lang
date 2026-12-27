@@ -1,11 +1,11 @@
-// codegen/src/ir/ir_lower_expr.cpp — AST expression -> Typed Lowering IR.
+// src/codegen/ir/ir_lower_expr.cpp — AST expression -> Typed Lowering IR.
 
 #include "ir_internal.hpp"
 
 #include <keel/format.h>
 #include <keel/fs.h>
 
-namespace numkit::codegen::ir_detail {
+namespace numkit::m_lang::codegen::ir_detail {
 
 namespace {
 
@@ -647,4 +647,4 @@ IrExprPtr lowerExpr(const ASTNode &node, FuncLoweringCtx &ctx, bool insideSubscr
     }
 }
 
-} // namespace numkit::codegen::ir_detail
+} // namespace numkit::m_lang::codegen::ir_detail

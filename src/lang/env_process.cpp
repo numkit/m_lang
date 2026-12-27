@@ -4,7 +4,7 @@
 // diagnostics, path management, and debug stub builtins for numkit::lang.
 
 #include <keel/array.h>
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 #include <keel/core.h>
 #include <keel/env.h>
 #include <keel/format.h>
@@ -42,7 +42,7 @@
 
 #include "lang/lang_internal.hpp"
 
-namespace numkit::lang {
+namespace numkit::m_lang::lang {
 
 // ── Public C++ Language / Environment API (<numkit/engine/lang.hpp>) ─────────
 
@@ -407,7 +407,7 @@ void builtin_narginchk(keel::ArrayRef<Value> args, keel::usize,
     argcheck::checkNargin(args.size(), 2, 2, "narginchk");
     const keel::f64 lo = args[0].toScalar();
     const keel::f64 hi = args[1].toScalar();
-    const keel::i64 n = mRuntime(coreEngine(ctx)).eval->currentFunctionNargin();
+    const keel::i64 n = runtime(coreEngine(ctx)).eval->currentFunctionNargin();
     if (n >= 0) {
         if (keel::as<keel::f64>(n) < lo)
             throw Error("Not enough input arguments.",
@@ -433,7 +433,7 @@ void builtin_nargoutchk(keel::ArrayRef<Value> args, keel::usize,
         else outs[0] = Value::fromString("", mr);
         return;
     }
-    const keel::i64 n = mRuntime(coreEngine(ctx)).eval->currentFunctionNargout();
+    const keel::i64 n = runtime(coreEngine(ctx)).eval->currentFunctionNargout();
     if (n >= 0) {
         if (keel::as<keel::f64>(n) < lo)
             throw Error("Not enough output arguments.",
@@ -465,7 +465,7 @@ void builtin_delete(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<V
             if (engineImpl(coreEngine(ctx)).session->notifyAttachmentsDeleteObject(a))
                 continue;
             if (objects::isHandle(a)) {
-                mRuntime(coreEngine(ctx)).classes->deleteHandleObject(a);
+                runtime(coreEngine(ctx)).classes->deleteHandleObject(a);
                 continue;
             }
         } else if (a.isObject() && objects::isHandle(a)) {
@@ -490,7 +490,7 @@ void builtin_formatteddisplaytext(keel::ArrayRef<Value> args, keel::usize,
     argcheck::checkNargin(args.size(), 1u, 1u, "formatteddisplaytext");
     const DisplayFormat fmt = coreEngine(ctx).displayFormat();
     if (args[0].isObject()) {
-        outs[0] = Value::fromString(mRuntime(coreEngine(ctx)).classes->formatObjectDisplay("", args[0]),
+        outs[0] = Value::fromString(runtime(coreEngine(ctx)).classes->formatObjectDisplay("", args[0]),
                                     ctx.engine->allocator());
         return;
     }
@@ -603,4 +603,4 @@ void registerEnvAndProcessRuntime(Engine &engine)
     engine.registerFunction("format",               &builtin_format);
 }
 
-} // namespace numkit::lang
+} // namespace numkit::m_lang::lang

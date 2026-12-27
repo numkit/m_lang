@@ -1,4 +1,4 @@
-// codegen/src/monomorphize.cpp — see monomorphize.hpp.
+// src/codegen/monomorphize.cpp — see monomorphize.hpp.
 
 #include <numkit/m_lang/codegen/monomorphize.hpp>
 
@@ -10,7 +10,7 @@
 #include <keel/smart_ptr.h>
 #include <keel/array.h>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 namespace {
 
@@ -257,4 +257,4 @@ void registerUserFunctions(TransferRegistry &reg, const FunctionTable &table)
     }
 }
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

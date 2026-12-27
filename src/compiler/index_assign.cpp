@@ -11,7 +11,7 @@
 #include <numkit/engine/spi/stack_guard.hpp>
 #include <numkit/value/error.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 keel::u16 ChunkCompiler::compileIndexAssign(const ASTNode *node)
 {
@@ -366,4 +366,4 @@ keel::u16 ChunkCompiler::compileFieldStore(const ASTNode *lhs, const ASTNode *rh
     return rootReg;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

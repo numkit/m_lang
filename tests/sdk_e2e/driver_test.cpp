@@ -1,4 +1,4 @@
-// codegen/tests/driver_test.cpp
+// tests/sdk_e2e/driver_test.cpp
 //
 // Unit tests for the unified pure-keel codegen driver (`driver.hpp`).
 
@@ -15,7 +15,7 @@
 #include <gtest/gtest.h>
 
 using numkit::ValueType;
-using namespace numkit::codegen;
+using namespace numkit::m_lang::codegen;
 
 TEST(Driver, ParseTypeSpecScalarsAndArrays)
 {
@@ -49,7 +49,7 @@ TEST(Driver, ParseTypeSpecBadTypeThrows)
 TEST(Driver, TranspileSolePureKeelScalarFunction)
 {
     driver::BuildOptions opts;
-    opts.mode       = LowerMode::PureKeel;
+    opts.mode       = numkit::codegen::LowerMode::PureKeel;
     opts.paramTypes = driver::parseTypeSpec("double, double");
     opts.emitMain   = false;
     const KeelEmitResult em = driver::transpileSource(
@@ -57,13 +57,13 @@ TEST(Driver, TranspileSolePureKeelScalarFunction)
     EXPECT_FALSE(em.requiresSdk);
     EXPECT_NE(em.cppSource.find("return "), keel::kInvalidIndex);
     EXPECT_EQ(em.cppSource.find("rt_sdk.hpp"), keel::kInvalidIndex);
-    EXPECT_TRUE(aot::validateGeneratedKeelGuidelines(em.cppSource).empty());
+    EXPECT_TRUE(numkit::codegen::aot::validateGeneratedKeelGuidelines(em.cppSource).empty());
 }
 
 TEST(Driver, TranspileNamedEntryWithArrayArg)
 {
     driver::BuildOptions opts;
-    opts.mode       = LowerMode::PureKeel;
+    opts.mode       = numkit::codegen::LowerMode::PureKeel;
     opts.entryName  = keel::String::from("biquad");
     opts.paramTypes = driver::parseTypeSpec("double[], double");
     opts.emitMain   = false;
@@ -74,13 +74,13 @@ TEST(Driver, TranspileNamedEntryWithArrayArg)
     EXPECT_FALSE(em.requiresSdk);
     EXPECT_NE(em.cppSource.find("biquad"), keel::kInvalidIndex);
     EXPECT_NE(em.cppSource.find("rt::Tensor<keel::f64>"), keel::kInvalidIndex);
-    EXPECT_TRUE(aot::validateGeneratedKeelGuidelines(em.cppSource).empty());
+    EXPECT_TRUE(numkit::codegen::aot::validateGeneratedKeelGuidelines(em.cppSource).empty());
 }
 
 TEST(Driver, ArityMismatchThrows)
 {
     driver::BuildOptions opts;
-    opts.mode       = LowerMode::PureKeel;
+    opts.mode       = numkit::codegen::LowerMode::PureKeel;
     opts.paramTypes = driver::parseTypeSpec("double, double");
     EXPECT_THROW(keel::discard(driver::transpileSource(
                      "function y = f(a)\n  y = a;\nend\n", opts, "f.m")),
@@ -93,7 +93,7 @@ TEST(Driver, MultiFunctionRequiresExplicitEntryOrSelectsFirst)
         "function y = f(a)\n  y = a;\nend\n"
         "function z = g(a)\n  z = a * 2;\nend\n";
     driver::BuildOptions opts;
-    opts.mode       = LowerMode::PureKeel;
+    opts.mode       = numkit::codegen::LowerMode::PureKeel;
     opts.entryName  = keel::String::from("g");
     opts.paramTypes = driver::parseTypeSpec("double");
     opts.emitMain   = false;
@@ -109,7 +109,7 @@ TEST(Driver, MultiFunctionRequiresExplicitEntryOrSelectsFirst)
 TEST(Driver, PureKeelRefusesDynamicConstruct)
 {
     driver::BuildOptions opts;
-    opts.mode = LowerMode::PureKeel;
+    opts.mode = numkit::codegen::LowerMode::PureKeel;
     EXPECT_THROW(keel::discard(driver::transpileSource(
                      "fname = 'x';\n"
                      "s.(fname) = 42;\n"
@@ -121,7 +121,7 @@ TEST(Driver, PureKeelRefusesDynamicConstruct)
 TEST(Driver, HybridScriptUsesSdkFallbackCleanly)
 {
     driver::BuildOptions opts;
-    opts.mode     = LowerMode::SdkExecutable;
+    opts.mode     = numkit::codegen::LowerMode::SdkExecutable;
     opts.emitMain = true;
     const KeelEmitResult em = driver::transpileSource(
         "fname = 'score';\n"
@@ -130,13 +130,13 @@ TEST(Driver, HybridScriptUsesSdkFallbackCleanly)
         opts, "hybrid.m");
     EXPECT_TRUE(em.requiresSdk);
     EXPECT_NE(em.cppSource.find("rt_sdk.hpp"), keel::kInvalidIndex);
-    EXPECT_TRUE(aot::validateGeneratedKeelGuidelines(em.cppSource).empty());
+    EXPECT_TRUE(numkit::codegen::aot::validateGeneratedKeelGuidelines(em.cppSource).empty());
 }
 
 TEST(Driver, TranspileToPluginEmitsAbiV3Hook)
 {
     driver::BuildOptions opts;
-    opts.mode            = LowerMode::Plugin;
+    opts.mode            = numkit::codegen::LowerMode::Plugin;
     opts.exportName      = keel::String::from("my_sum");
     opts.pluginNamespace = keel::String::from("drvns");
     opts.paramTypes      = driver::parseTypeSpec("double[]");
@@ -150,13 +150,13 @@ TEST(Driver, TranspileToPluginEmitsAbiV3Hook)
     EXPECT_NE(em.cppSource.find("numkit_plugin_init"), keel::kInvalidIndex);
     EXPECT_NE(em.cppSource.find("my_sum"), keel::kInvalidIndex);
     EXPECT_NE(em.cppSource.find("drvns"), keel::kInvalidIndex);
-    EXPECT_TRUE(aot::validateGeneratedKeelGuidelines(em.cppSource).empty());
+    EXPECT_TRUE(numkit::codegen::aot::validateGeneratedKeelGuidelines(em.cppSource).empty());
 }
 
 TEST(Driver, TranspileToPluginAllowsArrayOutput)
 {
     driver::BuildOptions opts;
-    opts.mode       = LowerMode::Plugin;
+    opts.mode       = numkit::codegen::LowerMode::Plugin;
     opts.exportName = keel::String::from("scale2");
     opts.paramTypes = driver::parseTypeSpec("double[]");
     opts.emitMain   = false;
@@ -185,13 +185,13 @@ TEST(Driver, TranspileFileWithSearchPaths)
                     "disp(y);\n").is_ok());
 
     driver::BuildOptions opts;
-    opts.mode            = LowerMode::PureKeel;
+    opts.mode            = numkit::codegen::LowerMode::PureKeel;
     opts.recursiveSearch = false;
     opts.searchPaths.push_back(libDir.clone());
     const KeelEmitResult em = driver::transpileFile(entryFile, opts);
     EXPECT_FALSE(em.requiresSdk);
     EXPECT_NE(em.cppSource.find("cube_plus"), keel::kInvalidIndex);
-    EXPECT_TRUE(aot::validateGeneratedKeelGuidelines(em.cppSource).empty());
+    EXPECT_TRUE(numkit::codegen::aot::validateGeneratedKeelGuidelines(em.cppSource).empty());
 
     keel::discard(keel::fs_remove_all(root));
 }
@@ -199,11 +199,11 @@ TEST(Driver, TranspileFileWithSearchPaths)
 TEST(Driver, RunCodegenCliRejectsInvalidCombinations)
 {
     const keel::StringRef argsMutEx[3] = {"foo.m", "--pure-keel", "--plugin"};
-    EXPECT_EQ(driver::runCodegenCli("numkit", argsMutEx), 2);
+    EXPECT_EQ(numkit::codegen::driver::runCodegenCli("numkit", argsMutEx), 2);
 
     const keel::StringRef argsNoFile[1] = {"--pure-keel"};
-    EXPECT_EQ(driver::runCodegenCli("numkit", argsNoFile), 2);
+    EXPECT_EQ(numkit::codegen::driver::runCodegenCli("numkit", argsNoFile), 2);
 
     const keel::StringRef argsHelp[1] = {"--help"};
-    EXPECT_EQ(driver::runCodegenCli("numkit", argsHelp), 0);
+    EXPECT_EQ(numkit::codegen::driver::runCodegenCli("numkit", argsHelp), 0);
 }

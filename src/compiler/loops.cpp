@@ -10,7 +10,7 @@
 #include <numkit/engine/spi/stack_guard.hpp>
 #include <numkit/value/error.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 // ============================================================
 // Try/catch
@@ -274,4 +274,4 @@ keel::u16 ChunkCompiler::compileFor(const ASTNode *node)
     return 0;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

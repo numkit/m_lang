@@ -10,7 +10,7 @@
 #include <numkit/engine/spi/stack_guard.hpp>
 #include <numkit/value/error.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 // ============================================================
 // Global / Persistent
@@ -433,4 +433,4 @@ keel::u16 ChunkCompiler::compileAssign(const ASTNode *node)
     throw numkit::Error("Compiler: unsupported assignment target");
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

@@ -1,4 +1,4 @@
-// codegen/tests/tiered_test.cpp
+// tests/sdk_e2e/tiered_test.cpp
 //
 // Tiered Native JIT tests over the pure-keel pipeline (`numkit_jit_call` + ABI v3).
 
@@ -15,11 +15,11 @@
 #include <gtest/gtest.h>
 
 using numkit::ValueType;
-using namespace numkit::codegen;
+using namespace numkit::m_lang::codegen;
 
 TEST(CodegenTiered, ScalarFunctionRegisteredMatchesInterpreter)
 {
-    if (!aot::available()) GTEST_SKIP() << "no external C++ compiler configured";
+    if (!numkit::codegen::aot::available()) GTEST_SKIP() << "no external C++ compiler configured";
 
     const keel::StringRef src =
         "function y = numkit_hot(a, b)\n"
@@ -60,7 +60,7 @@ TEST(CodegenTiered, ScalarFunctionRegisteredMatchesInterpreter)
 
 TEST(CodegenTiered, ArrayInputScalarOutputAndArrayOutputParity)
 {
-    if (!aot::available()) GTEST_SKIP() << "no external C++ compiler configured";
+    if (!numkit::codegen::aot::available()) GTEST_SKIP() << "no external C++ compiler configured";
 
     const keel::StringRef src =
         "function s = numkit_sum_vec(v)\n"
@@ -114,7 +114,7 @@ TEST(CodegenTiered, ArrayInputScalarOutputAndArrayOutputParity)
 
 TEST(CodegenTiered, MultiOutputAndSubfunctionParity)
 {
-    if (!aot::available()) GTEST_SKIP() << "no external C++ compiler configured";
+    if (!numkit::codegen::aot::available()) GTEST_SKIP() << "no external C++ compiler configured";
 
     const keel::StringRef src =
         "function [total, peak] = scale_and_peak(v, gain)\n"
@@ -157,7 +157,7 @@ TEST(CodegenTiered, MultiOutputAndSubfunctionParity)
 
 TEST(CodegenTiered, PersistentDiskCacheAndDynamicFallback)
 {
-    if (!aot::available()) GTEST_SKIP() << "no external C++ compiler configured";
+    if (!numkit::codegen::aot::available()) GTEST_SKIP() << "no external C++ compiler configured";
 
     const keel::StringRef src =
         "function z = poly_entry(a, s)\n"
@@ -231,7 +231,7 @@ TEST(CodegenTiered, PersistentDiskCacheAndDynamicFallback)
 
 TEST(CodegenTiered, LruEvictionAndClearDiskCache)
 {
-    if (!aot::available()) GTEST_SKIP() << "no external C++ compiler configured";
+    if (!numkit::codegen::aot::available()) GTEST_SKIP() << "no external C++ compiler configured";
 
     auto cacheDirRes = keel::fs_create_temp_dir("numkit_jit_c4_lru_");
     ASSERT_TRUE(cacheDirRes.is_ok());

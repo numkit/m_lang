@@ -10,7 +10,7 @@ namespace numkit {
 class Engine;
 }
 
-namespace numkit::lang {
+namespace numkit::m_lang::lang {
 
 /// Register all language runtime builtins and classes on an Engine.
 void install(Engine &engine);
@@ -28,4 +28,4 @@ bool isvarname(keel::StringRef name);
 Value isvarname(const Value &a, keel::Allocator *mr = nullptr);
 Value isvarname(keel::ArrayRef<Value> args, keel::Allocator *mr = nullptr);
 
-} // namespace numkit::lang
+} // namespace numkit::m_lang::lang

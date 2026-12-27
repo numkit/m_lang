@@ -11,7 +11,7 @@
 #include <numkit/engine/spi/stack_guard.hpp>
 #include <numkit/value/error.hpp>
 
-namespace numkit {
+namespace numkit::m_lang {
 
 keel::u16 ChunkCompiler::compileColonExpr(const ASTNode *node)
 {
@@ -542,4 +542,4 @@ keel::u16 ChunkCompiler::compileCellIndex(const ASTNode *node)
     }
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang

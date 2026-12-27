@@ -1,8 +1,8 @@
-// codegen/src/indexing.cpp — see indexing.hpp.
+// src/codegen/indexing.cpp — see indexing.hpp.
 
 #include <numkit/m_lang/codegen/indexing.hpp>
 
-namespace numkit::codegen {
+namespace numkit::m_lang::codegen {
 
 bool isBufferArray(const AbstractValue &v)
 {
@@ -91,4 +91,4 @@ IndexPlan planIndexWrite(const AbstractValue &array,
     return {f, true};
 }
 
-} // namespace numkit::codegen
+} // namespace numkit::m_lang::codegen

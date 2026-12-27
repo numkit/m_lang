@@ -1,13 +1,13 @@
-// src/core/engine/script_batcher.cpp
+// src/runtime/script_batcher.cpp
 #include "runtime/script_batcher.hpp"
-#include "runtime/m_runtime.hpp"
+#include "runtime/runtime.hpp"
 
 #include <keel/array.h>
 #include <keel/core.h>
 #include <keel/hash_set.h>
 #include <keel/ref.h>
 #include <keel/string.h>
-#include <numkit/m_lang/m_ast.hpp>
+#include <numkit/m_lang/ast.hpp>
 #include <numkit/engine/engine.hpp>
 #include <numkit/engine/spi/engine_impl.hpp>
 #include "runtime/mfile_resolver.hpp"
@@ -15,7 +15,7 @@
 #include <numkit/engine/spi/environment.hpp>
 #include "runtime/eval_driver.hpp"
 
-namespace numkit {
+namespace numkit::m_lang {
 
 namespace {
 
@@ -143,7 +143,7 @@ bool scanBatchPurity(const ASTNode *node,
         if (isWorkspaceMutatingBuiltin(nm))
             return false;
         const auto &sess = *engineImpl(eng).session;
-        const auto *mrt = findMRuntime(eng);
+        const auto *mrt = findRuntime(eng);
         if (!knownVars.contains(nm) && !sess.isReservedName(nm)) {
             if (!mrt || !mrt->mfiles || !mrt->mfiles->isKnownLeafName(nm))
                 return false;
@@ -159,7 +159,7 @@ bool scanBatchPurity(const ASTNode *node,
             if (isWorkspaceMutatingBuiltin(nm))
                 return false;
             const auto &sess = *engineImpl(eng).session;
-            const auto *mrt = findMRuntime(eng);
+            const auto *mrt = findRuntime(eng);
             if (!knownVars.contains(nm) && !sess.isReservedName(nm)) {
                 if (!mrt || !mrt->mfiles || !mrt->mfiles->isKnownLeafName(nm))
                     return false;
@@ -212,7 +212,7 @@ Value executeBatchedTopLevelBlock(Engine &eng,
             if (!c || c->type == NodeType::FUNCTION_DEF)
                 continue;
             bool returnedEarly = false;
-            result = mRuntime(eng).eval->evalStatement(c.get(), src, &returnedEarly);
+            result = runtime(eng).eval->evalStatement(c.get(), src, &returnedEarly);
             if (returnedEarly) {
                 if (outReturnedEarly)
                     *outReturnedEarly = true;
@@ -245,7 +245,7 @@ Value executeBatchedTopLevelBlock(Engine &eng,
         if (batchIndices.size() == 1) {
             ASTNode *single = block.children[batchIndices[0]].get();
             batchIndices.clear();
-            result = mRuntime(eng).eval->evalStatement(single, src, &returnedEarly);
+            result = runtime(eng).eval->evalStatement(single, src, &returnedEarly);
             seedWorkspaceVars();
             return returnedEarly;
         }
@@ -268,7 +268,7 @@ Value executeBatchedTopLevelBlock(Engine &eng,
             }
         } _restore{block, batchBlock, batchIndices};
 
-        result = mRuntime(eng).eval->evalStatement(&batchBlock, src, &returnedEarly);
+        result = runtime(eng).eval->evalStatement(&batchBlock, src, &returnedEarly);
         batchIndices.clear();
         seedWorkspaceVars();
         return returnedEarly;
@@ -292,7 +292,7 @@ Value executeBatchedTopLevelBlock(Engine &eng,
                 return result;
             }
             bool returnedEarly = false;
-            result = mRuntime(eng).eval->evalStatement(stmt, src, &returnedEarly);
+            result = runtime(eng).eval->evalStatement(stmt, src, &returnedEarly);
             seedWorkspaceVars();
             if (returnedEarly) {
                 if (outReturnedEarly)
@@ -331,4 +331,4 @@ Value executeBatchedTopLevelBlock(Engine &eng,
     return result;
 }
 
-} // namespace numkit
+} // namespace numkit::m_lang
