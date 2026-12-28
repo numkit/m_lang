@@ -5,7 +5,7 @@
 // (L2, engine-coupled scripting runtime — NOT a math/io toolbox). The shared
 // resolveEvalScope helper moved with them. Behaviour is unchanged; only the
 // owning translation unit / layer differs. registerEvalFamily is composed by
-// installRuntimeLibrary (runtime.cpp), which bundle/installStandardLibrary calls.
+// installLanguageRuntime (lang_library.cpp).
 #include <keel/core.h>
 #include "common/user_function.hpp"
 #include "runtime/runtime.hpp"

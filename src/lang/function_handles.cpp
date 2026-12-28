@@ -9,8 +9,7 @@
 // now because its pausable FevalCallbackBuiltin adapter belongs with the
 // callback adapters that move to bundle in step F). Behaviour is unchanged;
 // only the owning translation unit / layer differs. registerFunctionHandles is
-// composed by installRuntimeLibrary (runtime.cpp), which
-// bundle/installStandardLibrary calls.
+// composed by installLanguageRuntime (lang_library.cpp).
 #include <keel/core.h>
 #include <keel/ref.h>
 #include <keel/string.h>

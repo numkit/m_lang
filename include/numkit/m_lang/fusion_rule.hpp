@@ -1,11 +1,8 @@
 // include/numkit/m_lang/fusion_rule.hpp
 //
-// Element-wise fusion rule registry — the GENERIC, domain-free half of VM
-// element-wise fusion. The engine owns a list of FusionRule; the standard
-// library (bundle) registers concrete rules (idiom -> keel::vmath kernel).
-// The engine and both backends iterate the rules without knowing any specific
-// idiom, so adding a fused idiom later touches only the kernel (keel::vmath)
-// and its rule (bundle/) — never engine.
+// Element-wise fusion rule registry for VM element-wise fusion. Each engine
+// owns a list of FusionRule registered by m_lang (idiom -> keel::vmath kernel).
+// The engine and compiler iterate the rules without knowing any specific idiom.
 //
 // Each rule is two closures:
 //   * match    — pure AST inspection: is this node the idiom? If so, return the

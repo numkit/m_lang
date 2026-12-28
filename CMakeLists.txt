@@ -81,11 +81,43 @@ if(NOT TARGET keel::regex)
     FetchContent_MakeAvailable(keel_regex)
 endif()
 
+if(NOT TARGET keel::vmath)
+    find_package(keel_vmath QUIET CONFIG)
+    if(TARGET keel::keel_vmath AND NOT TARGET keel::vmath)
+        add_library(keel::vmath ALIAS keel::keel_vmath)
+    endif()
+endif()
+if(NOT TARGET keel::vmath)
+    if(DEFINED FETCHCONTENT_SOURCE_DIR_KEEL_VMATH AND EXISTS "${FETCHCONTENT_SOURCE_DIR_KEEL_VMATH}/CMakeLists.txt")
+        set(KEEL_VMATH_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+        set(KEEL_VMATH_BUILD_BENCHMARKS OFF CACHE BOOL "" FORCE)
+        FetchContent_Declare(keel_vmath GIT_REPOSITORY https://github.com/keelcpp/vmath.git GIT_TAG main)
+        FetchContent_MakeAvailable(keel_vmath)
+    else()
+        FetchContent_Declare(keel_vmath GIT_REPOSITORY https://github.com/keelcpp/vmath.git GIT_TAG main)
+        FetchContent_MakeAvailable(keel_vmath)
+    endif()
+endif()
+
+if(NOT TARGET keel::linalg)
+    find_package(keel_linalg QUIET CONFIG)
+    if(TARGET keel::keel_linalg AND NOT TARGET keel::linalg)
+        add_library(keel::linalg ALIAS keel::keel_linalg)
+    endif()
+endif()
+if(NOT TARGET keel::linalg)
+    set(KEEL_LINALG_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    set(KEEL_LINALG_BUILD_BENCHMARKS OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(keel_linalg GIT_REPOSITORY https://github.com/keelcpp/linalg.git GIT_TAG main)
+    FetchContent_MakeAvailable(keel_linalg)
+endif()
+
 # ── L2 Runtime Library: numkit_m_lang ─────────────────────────────────────
 file(GLOB NUMKIT_M_LANG_SOURCES CONFIGURE_DEPENDS
     "src/common/*.cpp"
     "src/frontend/*.cpp"
     "src/compiler/*.cpp"
+    "src/fusion/*.cpp"
     "src/vm/*.cpp"
     "src/lang/*.cpp"
     "src/runtime/*.cpp"
@@ -108,6 +140,7 @@ target_link_libraries(numkit_m_lang
     PRIVATE
         keel::keel
         keel::vmath
+        keel::linalg
         keel::regex
 )
 

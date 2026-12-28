@@ -8,6 +8,7 @@
 #include "common/code_registry.hpp"
 #include "common/user_function.hpp"
 #include "compiler/compiler.hpp"
+#include "fusion/fusion.hpp"
 #include "runtime/class_system.hpp"
 #include "runtime/compile_host.hpp"
 #include "runtime/eval_driver.hpp"
@@ -526,6 +527,7 @@ void install(Engine &engine)
     if (engine.findLanguageBackend("m"))
         return;
     engine.registerLanguageBackend(keel::make_unique<LangBackend>(engineImpl(engine)));
+    numkit::fusion::install(engine);
 }
 
 void ensureInstalled(Engine &engine)
