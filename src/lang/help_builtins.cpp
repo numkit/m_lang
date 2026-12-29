@@ -102,7 +102,7 @@ keel::String formatItemDetails(const DynamicHelpItem &item,
     return out;
 }
 
-keel::String helpTextForQuery(const Engine &eng, keel::StringRef query, keel::Allocator *alloc)
+keel::String helpTextForQuery(Engine &eng, keel::StringRef query, keel::Allocator *alloc)
 {
     if (query.empty())
         return formatAllTopics(eng, alloc);
@@ -111,6 +111,14 @@ keel::String helpTextForQuery(const Engine &eng, keel::StringRef query, keel::Al
     const DynamicHelpTopic *owner = nullptr;
     if (const DynamicHelpItem *it = findTopicItem(eng, query, &owner))
         return formatItemDetails(*it, owner, alloc);
+    const keel::StringRef canonical = resolveTopicAlias(query);
+    if (engineImpl(eng).session->tryResolveLazyHelp(eng, query) ||
+        (canonical != query && engineImpl(eng).session->tryResolveLazyHelp(eng, canonical))) {
+        if (const DynamicHelpTopic *t = findTopic(eng, query))
+            return formatTopicDetails(*t, alloc);
+        if (const DynamicHelpItem *it = findTopicItem(eng, query, &owner))
+            return formatItemDetails(*it, owner, alloc);
+    }
     if (const auto *mrt = findRuntime(eng); mrt && mrt->hasUserFunction(query))
         return keel::format(" {} is a user-defined function.\n", query);
     if (engineImpl(eng).funcs->hasExternalFunction(query))
@@ -206,6 +214,10 @@ void rt_what(keel::ArrayRef<Value> args, keel::usize nargout,
 
     const keel::String topic = args.empty() ? keel::String::from("lang", mr) : dirPath.clone(mr);
     const DynamicHelpTopic *t = findTopic(eng, topic.as_ref());
+    if (!t) {
+        if (engineImpl(eng).session->tryResolveLazyHelp(eng, topic.as_ref()))
+            t = findTopic(eng, topic.as_ref());
+    }
 
     keel::Array<keel::String> funcs(mr);
     if (t) {
@@ -251,7 +263,12 @@ void rt_builtins(keel::ArrayRef<Value> args, keel::usize,
             names.push_back(s.clone(mr));
         keel::sort(names);
     } else if (args[0].isText()) {
-        if (const DynamicHelpTopic *t = findTopic(eng, args[0].toString().as_ref())) {
+        const keel::String topicArg = args[0].toString();
+        const DynamicHelpTopic *t = findTopic(eng, topicArg.as_ref());
+        if (!t && engineImpl(eng).session->tryResolveLazyHelp(eng, topicArg.as_ref())) {
+            t = findTopic(eng, topicArg.as_ref());
+        }
+        if (t) {
             names.reserve(t->items.size());
             for (const auto &it : t->items)
                 names.push_back(it.name.clone(mr));
