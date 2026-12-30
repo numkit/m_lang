@@ -76,6 +76,7 @@ public:
     const UserFunction *resolvePrivateMFile(keel::StringRef name);
     const UserFunction *resolveAtFolderClass(keel::StringRef name);
     void dropFileClassCtorExternal(keel::StringRef name);
+    void evictCachedFile(keel::StringRef name);
 
 private:
     EngineImpl &eng_;

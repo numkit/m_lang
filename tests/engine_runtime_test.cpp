@@ -959,5 +959,47 @@ TEST_F(EngineRuntimeTest, DynamicNestedScriptAndZeroArgCallInMayInjectVarsScope)
         EXPECT_DOUBLE_EQ(fresh.getVariable("cls_tag")->toScalar(), 88.0);
     }
 
+    // (d) Direct `run('my_fn.m')` registers file-backed user function whose `which('my_fn')`
+    //     reports its normalized file path (never "is a user-defined function."), and
+    //     `clear('my_fn')` evicts it cleanly so edits on disk reload on the next call.
+    {
+        const keel::String myFnPath = keel::path_normalize(keel::path_join(dir.as_ref(), "my_run_fn.m"));
+        ASSERT_TRUE(keel::fs_write_text(
+            myFnPath.as_ref(),
+            "function y = my_run_fn(x)\n"
+            "if nargin == 0\n"
+            "    y = 11;\n"
+            "else\n"
+            "    y = x * 2;\n"
+            "end\n"
+            "end\n").is_ok());
+
+        Engine fresh;
+        installLanguageRuntime(fresh);
+        fresh.eval(keel::format("addpath('{}');", dir));
+        fresh.eval(keel::format("run('{}');", myFnPath));
+
+        fresh.eval("w1_var = which('my_run_fn');");
+        ASSERT_NE(fresh.getVariable("w1_var"), nullptr);
+        const keel::String w1 = fresh.getVariable("w1_var")->toString();
+        EXPECT_TRUE(keel::fs_same_file(w1.as_ref(), myFnPath.as_ref()))
+            << "which('my_run_fn') returned: " << w1.c_str();
+        EXPECT_DOUBLE_EQ(fresh.eval("my_run_fn(5)").toScalar(), 10.0);
+
+        ASSERT_TRUE(keel::fs_write_text(
+            myFnPath.as_ref(),
+            "function y = my_run_fn(x)\n"
+            "y = x * 10;\n"
+            "end\n").is_ok());
+        fresh.eval("clear('my_run_fn');");
+
+        fresh.eval("w2_var = which('my_run_fn');");
+        ASSERT_NE(fresh.getVariable("w2_var"), nullptr);
+        const keel::String w2 = fresh.getVariable("w2_var")->toString();
+        EXPECT_TRUE(keel::fs_same_file(w2.as_ref(), myFnPath.as_ref()))
+            << "after clear('my_run_fn'), which returned: " << w2.c_str();
+        EXPECT_DOUBLE_EQ(fresh.eval("my_run_fn(5)").toScalar(), 50.0);
+    }
+
     keel::discard(keel::fs_remove_all(dir.as_ref()));
 }

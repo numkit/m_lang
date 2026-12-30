@@ -350,13 +350,12 @@ struct ArrayfunCallbackBuiltin : CallbackBuiltin
             if (args[k].isText() && k + 1u < args.size()) {
                 keel::String key = args[k].toString();
                 if (key.equals_ignore_ascii_case("uniformoutput")) {
-                    uniform = args[k + 1u].toScalar() != 0.0;
+                    uniform = args[k + 1u].toBool();
                     ++k;
                     continue;
                 }
                 if (key.equals_ignore_ascii_case("errorhandler")) {
-                    ++k;
-                    continue;
+                    return nullptr;
                 }
             }
             inputs->push_back(args[k]);
@@ -370,25 +369,14 @@ struct ArrayfunCallbackBuiltin : CallbackBuiltin
         }
         auto *mr = eng.allocator();
         Dims outDims = (*inputs)[0].dims();
-        auto dblInputs = keel::make_arc<keel::Array<Value>>();
-        dblInputs->reserve(inputs->size());
-        for (const auto &in : *inputs) {
-            if (in.type() == ValueType::DOUBLE) {
-                dblInputs->push_back(in);
-            } else {
-                Value dv = Value::matrix(1u, n, ValueType::DOUBLE, mr);
-                coerce::copyAsDouble(in, dv.dataMut<keel::f64>());
-                dblInputs->push_back(keel::move(dv));
-            }
-        }
         auto cont = keel::make_arc<LoopContinuation>();
         cont->handle = args[0];
         cont->n = n;
         cont->dest = dest;
-        cont->makeArgs = [dblInputs, mr](keel::usize i) -> keel::Array<Value> {
-            keel::Array<Value> callArgs(dblInputs->size());
-            for (keel::usize k = 0u; k < dblInputs->size(); ++k)
-                callArgs[k] = Value::scalar((*dblInputs)[k].data<keel::f64>()[i], mr);
+        cont->makeArgs = [inputs, mr](keel::usize i) -> keel::Array<Value> {
+            keel::Array<Value> callArgs(inputs->size());
+            for (keel::usize k = 0u; k < inputs->size(); ++k)
+                callArgs[k] = elemAt((*inputs)[k], i, mr);
             return callArgs;
         };
         cont->pack = [uniform, outDims, mr](keel::Array<Value> &results) -> Value {

@@ -12,6 +12,7 @@
 #include <numkit/engine/spi/environment.hpp>
 #include <numkit/engine/spi/engine_impl.hpp>
 #include <numkit/engine/spi/func_registry.hpp>
+#include "common/user_function.hpp"
 #include "runtime/mfile_resolver.hpp"
 #include "lang/lang_internal.hpp"
 #include <numkit/engine/engine.hpp>
@@ -43,8 +44,13 @@ void builtin_which(keel::ArrayRef<Value> args, keel::usize nargout, keel::MutArr
         || (env->isGlobal(baseName) && env->globalsEnv()
             && env->globalsEnv()->get(baseName)))
         res.assign("variable");
-    else if (runtime(coreEngine(ctx)).hasUserFunction(baseName))
-        res = keel::format("{} is a user-defined function.", baseName);
+    else if (runtime(coreEngine(ctx)).hasUserFunction(baseName)) {
+        const UserFunction *uf = runtime(coreEngine(ctx)).lookupUserFunctionLocal(baseName);
+        if (uf && !uf->sourceFile.empty())
+            res.assign(uf->sourceFile);
+        else
+            res = keel::format("{} is a user-defined function.", baseName);
+    }
     else if (engineImpl(coreEngine(ctx)).funcs->hasExternalFunction(baseName))
         res = keel::format("built-in ({})", baseName);
     else {

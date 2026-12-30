@@ -9,6 +9,7 @@
 #include <keel/string.h>
 #include <keel/time.h>
 #include <numkit/engine/engine.hpp>
+#include <numkit/m_lang/lang.hpp>
 #include <numkit/value/argcheck.hpp>
 #include <numkit/value/error.hpp>
 #include <numkit/value/value.hpp>
@@ -46,12 +47,16 @@ void builtin_pause(keel::ArrayRef<Value> args, keel::usize nargout,
     auto *sess = engineImpl(eng).session.get();
     sess->checkCancelledNow();
     if (wasEnabled) {
+        keel::discard(m_lang::pumpDueTimers(eng));
         eng.notifyDrawnow(sys::DrawnowMode::Full, true);
     }
     if (wasEnabled && s > 0.0) {
         if (keel::is_inf(s)) {
             for (;;) {
                 sess->checkCancelledNow();
+                if (m_lang::pumpDueTimers(eng)) {
+                    eng.notifyDrawnow(sys::DrawnowMode::LimitRate, true);
+                }
                 eng.notifyIdleSlice();
                 keel::sleep_ms(10u);
             }
@@ -61,6 +66,9 @@ void builtin_pause(keel::ArrayRef<Value> args, keel::usize nargout,
         const keel::u64 targetNs = startNs + keel::as<keel::u64>(clampedSec * 1e9);
         for (;;) {
             sess->checkCancelledNow();
+            if (m_lang::pumpDueTimers(eng)) {
+                eng.notifyDrawnow(sys::DrawnowMode::LimitRate, true);
+            }
             eng.notifyIdleSlice();
             const keel::u64 nowNs = keel::monotonic_ns();
             if (nowNs >= targetNs) {
@@ -69,6 +77,9 @@ void builtin_pause(keel::ArrayRef<Value> args, keel::usize nargout,
             const keel::u64 remNs = targetNs - nowNs;
             const keel::u64 stepNs = keel::min<keel::u64>(remNs, 10000000ULL); // 10 ms slice
             keel::sleep_ns(stepNs);
+        }
+        if (m_lang::pumpDueTimers(eng)) {
+            eng.notifyDrawnow(sys::DrawnowMode::Full, true);
         }
     }
     outs[0] = Value();

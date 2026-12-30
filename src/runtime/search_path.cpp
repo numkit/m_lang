@@ -316,6 +316,27 @@ void RuntimeContext::evictUserFunction(keel::StringRef name)
         codeReg->erase(name);
 }
 
+void MFileResolver::evictCachedFile(keel::StringRef name)
+{
+    state_.mFileMissCache.clear();
+    if (const auto *ce = state_.mFileCache.get(name)) {
+        const bool hadExt = ce->hasExternal;
+        runtime(eng_).evictUserFunction(name);
+        if (runtime(eng_).classes->state().classDefs.contains(name)) {
+            dropFileClassCtorExternal(name);
+            runtime(eng_).classes->unregisterClassDef(name);
+        } else if (hadExt) {
+            dropFileClassCtorExternal(name);
+        }
+        state_.mFileCache.remove(name);
+        eng_.bumpCallCacheEpoch();
+    } else if (const auto *uf = runtime(eng_).userFuncs.get(name);
+               uf && *uf && !(*uf)->sourceFile.empty()) {
+        runtime(eng_).evictUserFunction(name);
+        eng_.bumpCallCacheEpoch();
+    }
+}
+
 void MFileResolver::rehashMFiles()
 {
     // Drop cache entries AND the user-function/compiled mirrors created

@@ -30,7 +30,6 @@
 #include <numkit/engine/spi/func_registry.hpp>
 #include "runtime/mfile_resolver.hpp"
 #include <numkit/engine/spi/session_context.hpp>
-#include <numkit/engine/spi/session_context.hpp>
 #include <numkit/engine/engine.hpp>
 #include <numkit/engine/plugin_loader.hpp>
 #include <numkit/sys/host_hooks.hpp>
@@ -177,13 +176,13 @@ void rt_clear(keel::ArrayRef<Value> args, keel::usize nargout,
                     if (matchClearGlob(pat, p)) rm.push_back(p.clone());
                 for (const auto &vname : rm) {
                     env->remove(vname);
-                    if (!insideFunc)
-                        eimpl.funcs->clearPersistentForFunc(vname);
+                    if (!insideFunc) eimpl.funcs->clearPersistentForFunc(vname);
                 }
             } else {
+                const bool hadLocalVar = (env->getLocal(pat) != nullptr);
                 env->remove(pat);
-                if (!insideFunc)
-                    eimpl.funcs->clearPersistentForFunc(pat);
+                if (!insideFunc) eimpl.funcs->clearPersistentForFunc(pat);
+                if (!insideFunc || !hadLocalVar) runtime(eimpl).mfiles->evictCachedFile(pat);
             }
         }
         runtime(eimpl).eval->syncEnvRemovalsToFrame(env);

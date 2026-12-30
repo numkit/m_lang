@@ -26,6 +26,7 @@ void registerDiagnosticsRuntime(Engine &engine);     // diagnostics.cpp
 void registerEnvAndProcessRuntime(Engine &engine);   // env_process.cpp
 void registerSearchPathBuiltins(Engine &engine);     // path_builtins.cpp
 void registerSessionTimerBuiltins(Engine &engine);   // session_timer.cpp
+void registerTimerClass(Engine &engine);             // timer_class.cpp
 void registerDebugBuiltins(Engine &engine);          // debug_builtins.cpp
 void registerHelpBuiltins(Engine &engine);           // help_builtins.cpp
 void registerArgumentsRuntime(Engine &engine);       // arguments_runtime.cpp

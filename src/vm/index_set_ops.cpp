@@ -93,7 +93,10 @@ bool execIndexSet1DSlow(VmImpl &vm, const Instruction &I, Value *R,
         }
         if ((dst.isUnset() || dst.isDeleted()) && rhs.isCell())
             dst = cells::create(0, 0, vm.host.allocator());
-        if (rhs.isScalar() && (dst.isEmpty() || dst.isScalar() || i >= dst.numel()))
+        const bool rhsScalarForDst = rhs.isScalar()
+            || (dst.type() == ValueType::STRING && rhs.isChar()
+                && rhs.dims().ndim() <= 2 && rhs.dims().rows() <= 1u);
+        if (rhsScalarForDst && (dst.isEmpty() || dst.isScalar() || i >= dst.numel()))
             ensureSize(dst, i, vm.host.allocator());
         elemSet(dst, i, rhs);
         return false;
@@ -280,7 +283,10 @@ bool execIndexSet2DValues(VmImpl &vm, keel::u16 dstReg, const Value &ri, const V
         const keel::usize propC = keel::max(curColDim, maxC);
         const keel::usize targetCnt =
             (riIsColon ? propR : rowIds.count) * (ciIsColon ? propC : colIds.count);
-        if (val.isScalar() || val.numel() == targetCnt) {
+        const bool valScalarForDst = val.isScalar()
+            || (R[dstReg].type() == ValueType::STRING && val.isChar()
+                && val.dims().ndim() <= 2 && val.dims().rows() <= 1u);
+        if (valScalarForDst || val.numel() == targetCnt) {
             if ((R[dstReg].isUnset() || R[dstReg].isDeleted()) && val.isCell())
                 R[dstReg] = cells::create(0, 0, vm.host.allocator());
             resize2D(R[dstReg], maxR, maxC, vm.host.allocator());

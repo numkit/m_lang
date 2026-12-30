@@ -52,4 +52,11 @@ void addFusionRule(Engine &engine, FusionRule rule);
 /// Configure the tree-level AST fusion matcher and executor on `engine`'s .m runtime.
 void setTreeFusion(Engine &engine, TreeFusionMatchFn matchFn, TreeFusionExecFn execFn);
 
+/// Pump any running `timer` instances whose deadline has elapsed on `engine`.
+/// Returns `true` if at least one timer callback executed.
+bool pumpDueTimers(Engine &engine);
+
+/// Return `true` if `engine` currently has at least one valid `timer` with `Running == 'on'`.
+[[nodiscard]] bool hasRunningTimers(const Engine &engine) noexcept;
+
 } // namespace numkit::m_lang

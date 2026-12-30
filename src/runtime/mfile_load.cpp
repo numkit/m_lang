@@ -10,6 +10,7 @@
 #include <keel/hash_set.h>
 #include <keel/io.h>
 #include <keel/memory.h>
+#include <keel/number.h>
 #include <keel/ref.h>
 #include <keel/smart_ptr.h>
 #include <keel/string.h>
@@ -162,6 +163,41 @@ const UserFunction *MFileResolver::resolveMFile(keel::StringRef name)
         // surface it (with the path) instead of silently skipping to the next
         // search dir, which would mask a syntax error as "undefined function".
         // The reference engine likewise reports the first path-matched file's error.
+        auto loadParseError = [&](const Error &pe) -> Error {
+            keel::i32 ln = pe.line();
+            keel::i32 col = (pe.col() > 0) ? pe.col() : 1;
+            const keel::StringRef rawMsg(pe.what());
+            if (ln <= 0) {
+                const keel::usize pos = rawMsg.find("at line ");
+                if (pos != keel::kInvalidIndex) {
+                    keel::StringRef rest = rawMsg.substr(pos + 8u);
+                    keel::usize dEnd = 0u;
+                    while (dEnd < rest.size() && rest[dEnd] >= '0' && rest[dEnd] <= '9') ++dEnd;
+                    if (dEnd > 0u) {
+                        if (auto pl = keel::parse_u64(rest.substr(0u, dEnd)); pl.is_ok()) ln = keel::as<keel::i32>(pl.value());
+                        rest = rest.substr(dEnd);
+                        if (rest.starts_with(" col ")) {
+                            rest = rest.substr(5u);
+                            keel::usize cEnd = 0u;
+                            while (cEnd < rest.size() && rest[cEnd] >= '0' && rest[cEnd] <= '9') ++cEnd;
+                            if (cEnd > 0u) {
+                                if (auto pc = keel::parse_u64(rest.substr(0u, cEnd)); pc.is_ok()) col = keel::as<keel::i32>(pc.value());
+                            }
+                        }
+                    }
+                }
+            }
+            if (ln > 0) {
+                const keel::String fileToken = (rpPath.find(' ') != keel::kInvalidIndex)
+                    ? keel::format("{}.m", leafName)
+                    : keel::String::from(rpPath);
+                return Error(keel::format("File: {} Line: {} Column: {}\n{}",
+                                          fileToken, ln, col, rawMsg),
+                             ln, col, leafName, "", "numkit:mfile:parseError");
+            }
+            return Error(keel::format("error loading '{}': {}", userPath, rawMsg),
+                         0, 0, "", "", "numkit:mfile:loadError");
+        };
         auto loadError = [&](const keel::Exception &e) -> Error {
             return Error(keel::format("error loading '{}': {}", userPath, e.what()),
                          0, 0, "", "", "numkit:mfile:loadError");
@@ -177,6 +213,8 @@ const UserFunction *MFileResolver::resolveMFile(keel::StringRef name)
         keel::Array<Token> tokens;
         try {
             tokens = lexer.tokenize();
+        } catch (const Error &pe) {
+            throw loadParseError(pe);
         } catch (const keel::Exception &e) {
             throw loadError(e);
         }
@@ -184,6 +222,8 @@ const UserFunction *MFileResolver::resolveMFile(keel::StringRef name)
         ASTNodePtr ast;
         try {
             ast = parser.parse();
+        } catch (const Error &pe) {
+            throw loadParseError(pe);
         } catch (const keel::Exception &e) {
             throw loadError(e);
         }

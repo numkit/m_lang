@@ -89,6 +89,42 @@ Value coerceToClass(const Value &val, keel::StringRef cls, Engine &eng)
         return res.empty() ? val : res[0];
     }
 
+    if (cls == "matlab.lang.OnOffSwitchState" || cls == "OnOffSwitchState") {
+        bool isOn = false;
+        bool ok = false;
+        if (val.isText()) {
+            if (!val.isString() || val.isScalar()) {
+                const keel::String raw = val.toString();
+                const keel::String low = asciiLowerStr(raw.as_ref(), mr);
+                if (low == "on") {
+                    isOn = true;
+                    ok = true;
+                } else if (low == "off") {
+                    isOn = false;
+                    ok = true;
+                }
+            }
+        } else if (val.isLogical() && val.isScalar()) {
+            isOn = (val.toScalar() != 0.0);
+            ok = true;
+        } else if (val.isNumeric() && !val.isComplex() && val.isScalar()) {
+            const keel::f64 dv = val.toScalar();
+            if (dv == 1.0) {
+                isOn = true;
+                ok = true;
+            } else if (dv == 0.0) {
+                isOn = false;
+                ok = true;
+            }
+        }
+        if (!ok) {
+            throw Error(keel::format("Invalid argument: value must be 'on', 'off', logical, 1, or 0 for '{}'.",
+                                     cls).c_str(),
+                        0, 0, "arguments", "", "numkit:validation:UnableToConvert");
+        }
+        return strings::scalar(isOn ? "on" : "off", mr);
+    }
+
     throw Error(keel::format("Invalid argument: expected '{}', got '{}'.",
                              cls, actualCls).c_str(),
                 0, 0, "arguments", "", "numkit:validation:IncompatibleClass");
